@@ -47,6 +47,11 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - **Mỗi lần thay `assets/dictionary.sqlite` phải tăng `kDictionaryBuild`** trong `lib/data/db/dictionary_database.dart`, nếu không máy đã cài app sẽ giữ file cũ. `user_version` chỉ đổi khi đổi schema.
 - Test Dart vẫn dùng `test/fixtures/dictionary_sample.sql` (không đọc file asset), nên thay asset không làm hỏng test.
 
+**Nguồn D2 đã xác minh (thay đổi so với bản kế hoạch ban đầu)**
+- CC-CEDICT: dùng bản tải MDBG hiện hành theo CC BY-SA 4.0, theo xác nhận người phụ trách D2. Bản kế hoạch/spec ban đầu ghi CC BY-SA 3.0; cần dùng giấy phép 4.0 và attribution trong `tools/README.md`.
+- HSK: dùng `complete-hsk-vocabulary` MIT nhưng chỉ lấy nhãn `old-1`–`old-6` (HSK 2.0). Mục HSK 2.0 thiếu trong snapshot CC-CEDICT được thêm từ chính trường pinyin/nghĩa Anh của HSK source.
+- Unihan: ưu tiên `kVietnamese` trên đúng chữ; nếu chữ giản thể thiếu trường này, tra `kTraditionalVariant` rồi lấy `kVietnamese` của chữ truyền thống tương ứng. CSV Hán-Việt ghi đè sau cùng.
+
 **Chữ ký đã đổi so với bản gốc**
 - `TtsService.speak(String hanzi)` trả `Future<bool>` (false khi máy không có engine/giọng tiếng Trung).
 - `DeckRepository.addHskDeck(int level)` trả `Future<String?>`: id bộ (bộ đã có thì trả id cũ), `null` khi cấp đó chưa có từ.

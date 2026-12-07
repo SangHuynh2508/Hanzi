@@ -54,7 +54,7 @@ Không dùng: `dio`/`http` (không gọi REST), `get_it` (`RepositoryProvider` �
 | Dữ liệu | Nguồn | Giấy phép |
 |---|---|---|
 | Nghĩa tiếng Việt | CVDICT (github.com/ph0ngp/CVDICT), >122.000 mục, định dạng như CC-CEDICT | CC BY-SA 4.0 |
-| Nghĩa tiếng Anh, pinyin, phồn thể | CC-CEDICT | CC BY-SA 3.0 |
+| Nghĩa tiếng Anh, pinyin, phồn thể | CC-CEDICT (bản MDBG hiện hành) | CC BY-SA 4.0 |
 | Âm Hán-Việt từng chữ | Unihan, trường `kVietnamese` | Unicode License |
 | Bộ thủ, tách thành phần | Make Me a Hanzi, chỉ `dictionary.txt` | LGPL-3.0+ |
 | Danh sách HSK 2.0 cấp 1–6 | complete-hsk-vocabulary (drkameleon) | MIT |
