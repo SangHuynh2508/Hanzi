@@ -8,6 +8,7 @@ import '../../presentation/screens/decks/deck_list_screen.dart';
 import '../../presentation/screens/dictionary/dictionary_screen.dart';
 import '../../presentation/screens/dictionary/word_detail_screen.dart';
 import '../../presentation/screens/home/home_screen.dart';
+import '../../presentation/screens/review/review_screen.dart';
 import '../../presentation/screens/shell/main_shell.dart';
 import '../../presentation/screens/stats/stats_screen.dart';
 
@@ -16,6 +17,9 @@ class AppRoutes {
   static const decks = '/decks';
   static const dictionary = '/dictionary';
   static const stats = '/stats';
+
+  /// Full screen, above the tabs. Query `deck` limits it to one deck.
+  static const review = '/review';
 }
 
 GoRouter buildRouter() {
@@ -59,6 +63,10 @@ GoRouter buildRouter() {
           ]),
           branch(AppRoutes.stats, (_, _) => const StatsScreen()),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.review,
+        builder: (_, s) => ReviewScreen(deckId: s.uri.queryParameters['deck']),
       ),
     ],
   );

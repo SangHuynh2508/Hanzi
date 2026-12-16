@@ -20,7 +20,9 @@ void main() {
     expect(find.text('Lọc bộ từ'), findsOneWidget); // on the Bộ từ tab
   });
 
-  testAppWidgets('Trang chủ sums due cards and lists decks', (tester) async {
+  testAppWidgets('Trang chủ counts today\'s cards and lists decks', (
+    tester,
+  ) async {
     await tester.pumpWidget(testApp(db));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bộ từ'));
@@ -33,7 +35,8 @@ void main() {
     await tester.tap(find.text('Trang chủ'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('20 thẻ đến hạn', findRichText: true),
+      // 20 new cards, capped at newPerDay = 10.
+      find.textContaining('10 từ mới hôm nay', findRichText: true),
       findsOneWidget,
     );
     expect(find.text('20 đến hạn'), findsOneWidget); // mục lục

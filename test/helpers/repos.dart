@@ -3,6 +3,7 @@ import 'package:doanmonhoc_hanzi/data/db/dictionary_database.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/card_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/deck_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/dictionary_repository.dart';
+import 'package:doanmonhoc_hanzi/data/repositories/review_repository.dart';
 import 'package:doanmonhoc_hanzi/data/srs/srs_scheduler.dart';
 import 'package:drift/native.dart';
 
@@ -13,8 +14,8 @@ import 'sample_dictionary.dart';
 class TestRepos {
   TestRepos._(this.app, this.dict, this.clock)
       : dictionary = DictionaryRepository(dict) {
-    cards = CardRepository(app,
-        scheduler: SrsScheduler(desiredRetention: 0.9), clock: clock);
+    cards = CardRepository(app, scheduler: scheduler, clock: clock);
+    reviews = ReviewRepository(app, scheduler: scheduler, clock: clock);
     decks = DeckRepository(app,
         cards: cards, dictionary: dictionary, clock: clock);
   }
@@ -29,7 +30,9 @@ class TestRepos {
   final DictionaryDatabase dict;
   final FixedClock clock;
   final DictionaryRepository dictionary;
+  final SrsScheduler scheduler = SrsScheduler(desiredRetention: 0.9);
   late final CardRepository cards;
+  late final ReviewRepository reviews;
   late final DeckRepository decks;
 
   Future<void> close() async {
