@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../data/repositories/dictionary_repository.dart';
 
 /// "⿱⺍⿱冖子" -> "⺍ + 冖 + 子". Android fonts have no glyphs for the
@@ -19,22 +20,46 @@ class HanziBreakdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(children: [
-      for (final h in chars)
-        Card(
-          child: ListTile(
-            leading: Text(h.char, style: theme.textTheme.headlineMedium),
-            title: Text(h.hanVietReadings.isEmpty
-                ? '—'
-                : h.hanVietReadings.toUpperCase()),
-            subtitle: Text([
-              if (h.radical.isNotEmpty) 'Bộ ${h.radical}',
-              if (readableDecomposition(h.decomposition).isNotEmpty)
-                readableDecomposition(h.decomposition),
-              if (h.meaning.isNotEmpty) h.meaning,
-            ].join(' · ')),
+    final s = theme.colorScheme;
+    return Column(
+      children: [
+        for (final h in chars)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(h.char, style: AppTheme.hanM.copyWith(color: s.onSurface)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        h.hanVietReadings.isEmpty
+                            ? '—'
+                            : h.hanVietReadings.toUpperCase(),
+                        style: AppTheme.hanVietS.copyWith(color: s.primary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          if (h.radical.isNotEmpty) 'Bộ ${h.radical}',
+                          if (readableDecomposition(h.decomposition).isNotEmpty)
+                            readableDecomposition(h.decomposition),
+                          if (h.meaning.isNotEmpty) h.meaning,
+                        ].join(' · '),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: s.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 }

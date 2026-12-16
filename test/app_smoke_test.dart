@@ -15,7 +15,7 @@ Future<void> pumpAt(WidgetTester tester, Size size) async {
 void main() {
   testAppWidgets('opens on Trang chủ and switches tabs', (tester) async {
     await pumpAt(tester, const Size(411, 891));
-    expect(find.widgetWithText(AppBar, 'Trang chủ'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Hanzi'), findsOneWidget);
 
     await tester.tap(find.text('Bộ từ'));
     await tester.pumpAndSettle();
@@ -23,7 +23,7 @@ void main() {
 
     await tester.tap(find.text('Trang chủ'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Trang chủ'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Hanzi'), findsOneWidget);
     // StatefulShellRoute keeps the visited tab alive offstage.
     expect(find.byType(DeckListScreen, skipOffstage: false), findsOneWidget);
   });

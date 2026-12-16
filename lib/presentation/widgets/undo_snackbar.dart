@@ -8,9 +8,11 @@ void showUndoSnackBar(
 ) {
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      persist: false,
-      action: SnackBarAction(label: 'Hoàn tác', onPressed: onUndo),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        persist: false,
+        action: SnackBarAction(label: 'Hoàn tác', onPressed: onUndo),
+      ),
+    );
 }
