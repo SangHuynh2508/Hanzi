@@ -26,7 +26,8 @@
 | L5 Tra từ, chi tiết từ, TTS | Xong | `8fb388d`, `c81869b` |
 | L6 CRUD bộ từ/thẻ, thêm bộ HSK | Xong | `30cd957` |
 | L7 Ôn tập: hàng đợi, phiên lật thẻ, tổng kết | Xong | nhánh `feature/srs-l7-review` |
-| L8–L14 | Chưa làm (Trang chủ của L9 và giao diện của L11 đã có bản đầu) | |
+| L8 Trắc nghiệm, gõ pinyin, nghe, trộn | Xong | nhánh `feature/app-l8-review-modes` |
+| L9–L14 | Chưa làm (Trang chủ của L9 và giao diện của L11 đã có bản đầu) | |
 | D1–D7 (Ly), C1–C7 (Nhi) | D1 Xong; D2–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
@@ -67,6 +68,12 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - Tới khi có L9, `ReviewRepository` đọc `newPerDay` thẳng từ bảng `settings` (dòng id 1) và `SrsScheduler` cố định retention 0.9.
 - `QueueStrategy.lowestR`/`maxGain` ném `UnimplementedError` cho tới L13.
 - Phiên ôn là route `/review` (ngoài 4 tab), `?deck=<id>` để ôn một bộ. Thẻ "Quên" quay lại ở phiên sau, không lặp trong cùng phiên.
+
+**Kiểu ôn (L8)**
+- `QuizBuilder(dictionary, {Random? random})`; `ratingFor` nằm cùng file `quiz_builder.dart`. Không đủ 3 nhiễu khác nhau thì ném `StateError`, cubit hỏi thẻ đó bằng Lật thẻ.
+- `ReviewSessionCubit` nhận thêm `quiz` và `random`; `start({mode, mixed})` (`mixed` = Trộn); thêm `choose(i)`, `submitTyped(s)`, `next()`. Ba kiểu tự chấm thì lưu ngay khi trả lời, rồi chờ "Tiếp". State có thêm `index`, `mode`, `question`, `chosen`, `typed`.
+- Thẻ không có pinyin thì kiểu Gõ pinyin đổi sang Lật thẻ.
+- `TtsService.speak` trả `false` thay vì ném lỗi khi plugin hỏng; kiểu Nghe khi đó hiện pinyin thay cho tiếng.
 
 **Test**
 - Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
