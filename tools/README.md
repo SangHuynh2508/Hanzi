@@ -8,10 +8,10 @@ Flutter tiếp tục mở bản SQLite chỉ đọc đã đóng gói trong asset
 
 | Dữ liệu | Nguồn đã dùng | Giấy phép |
 |---|---|---|
-| Chữ giản thể/phồn thể, pinyin, nghĩa Anh | [CC-CEDICT/MDBG](https://www.mdbg.net/chinese/dictionary?page=cc-cedict), bản tải ngày 2026-11-24 | CC BY-SA 4.0 |
+| Chữ giản thể/phồn thể, pinyin, nghĩa Anh | [CC-CEDICT/MDBG](https://www.mdbg.net/chinese/dictionary?page=cc-cedict), bản tải ngày 2026-12-28 | CC BY-SA 4.0 |
 | Nghĩa Việt | [CVDICT](https://github.com/ph0ngp/CVDICT), commit `c379d909e308343a247e51619f7839a2060a271c` | CC BY-SA 4.0 |
 | Cấp HSK 2.0 và thứ hạng tần suất | [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary), commit `7ac65bf1a6387d35f1ade478906172a19311c7f9` | MIT |
-| Âm Hán-Việt theo ký tự | [Unicode Unihan](https://www.unicode.org/Public/UCD/18.0.0/ucd/Unihan.zip), UCD 18.0.0, trường `kVietnamese` | Unicode Terms of Use |
+| Âm Hán-Việt theo ký tự | [Unicode Unihan](https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip), UCD 18.0.0, trường `kVietnamese` | Unicode Terms of Use |
 | Bộ thủ, decomposition, nghĩa ký tự | [Make Me a Hanzi](https://github.com/skishore/makemeahanzi), chỉ `dictionary.txt`, commit `bddc96d41bef78427ed0e034e9f7e31d71fd1b92` | LGPL-3.0-or-later |
 
 **Thay đổi giấy phép CC-CEDICT so với kế hoạch ban đầu:** tài liệu cũ ghi
@@ -28,7 +28,7 @@ New-Item -ItemType Directory -Force tools/raw/cedict,tools/raw/cvdict,tools/raw/
 Invoke-WebRequest 'https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.zip' -OutFile tools/raw/cedict/cedict.zip
 Invoke-WebRequest 'https://raw.githubusercontent.com/ph0ngp/CVDICT/c379d909e308343a247e51619f7839a2060a271c/CVDICT.u8' -OutFile tools/raw/cvdict/CVDICT.u8
 Invoke-WebRequest 'https://raw.githubusercontent.com/drkameleon/complete-hsk-vocabulary/7ac65bf1a6387d35f1ade478906172a19311c7f9/complete.json' -OutFile tools/raw/hsk/complete.json
-Invoke-WebRequest 'https://www.unicode.org/Public/UCD/18.0.0/ucd/Unihan.zip' -OutFile tools/raw/unihan/Unihan.zip
+Invoke-WebRequest 'https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip' -OutFile tools/raw/unihan/Unihan.zip
 Invoke-WebRequest 'https://raw.githubusercontent.com/skishore/makemeahanzi/bddc96d41bef78427ed0e034e9f7e31d71fd1b92/dictionary.txt' -OutFile tools/raw/makemeahanzi/dictionary.txt
 ```
 
@@ -39,8 +39,13 @@ its release date and retain the SHA-256 printed by the builder when rebuilding.
 
 - Chỉ nhận `old-1` đến `old-6` từ HSK JSON; bỏ nhãn HSK 3.0 (`new-*`). Nếu một từ
   xuất hiện ở nhiều cấp HSK 2.0, gán cấp nhỏ nhất vào cột `hsk_level`.
+- `hsk_level` chỉ gán cho cách đọc mà HSK dạy, không gán cho họ người, dị thể hay
+  âm hiếm của cùng chữ. Chọn theo tần suất `kHanyuPinlu` của Unihan; từ nào quy tắc
+  chọn sai thì ghi trong `HSK_READINGS` (`build_dictionary.py`). Từ HSK liệt kê hai
+  cách đọc (长, 还, 得, 只, 过) có hai mục.
+- Pinyin viết hoa (họ, tên riêng) là mục riêng: 能 [Neng2] không gộp với 能 [neng2].
 - CC-CEDICT là nguồn mục từ. CVDICT ghép chính xác theo giản thể và pinyin đã
-  chuẩn hóa; không fuzzy-match. Khi thiếu nghĩa Việt thì dùng nghĩa Anh theo spec.
+  chuẩn hóa, ưu tiên đúng cả phồn thể; không fuzzy-match. Khi thiếu nghĩa Việt thì dùng nghĩa Anh theo spec.
 - Ba từ HSK 2.0 không có trong snapshot CC-CEDICT đã tải được bổ sung bằng pinyin,
   phồn thể và nghĩa Anh từ chính entry HSK MIT. Không tự tạo nội dung.
 - `pinyin` được chuyển từ số thanh sang dấu thanh; `*_plain` và `meaning_vi_plain`
@@ -49,7 +54,8 @@ its release date and retain the SHA-256 printed by the builder when rebuilding.
   `pinyin` để không gộp các phát âm khác nhau. `pinyin_plain` vẫn là `m`.
 - Âm Hán-Việt lấy cách đọc đầu tiên trong Unihan `kVietnamese`. Chữ giản thể không
   có trường này dùng `kTraditionalVariant` của Unihan để tra cách đọc tương ứng;
-  CSV `hanviet.csv` ghi đè sau cùng. Radical, decomposition và nghĩa ký tự lấy từ
+  CSV `hanviet.csv` ghi đè sau cùng. Thiếu âm của một chữ thì để trống cả từ
+  (北京 không thành "kinh"). Radical, decomposition và nghĩa ký tự lấy từ
   Make Me a Hanzi `dictionary.txt`.
 - Bảng được tạo bằng cách chạy nguyên văn `dictionary.drift`, rồi rebuild FTS5.
   Không thêm cột ngoài schema và không đưa từ loại/ví dụ vào database vì schema
@@ -82,6 +88,10 @@ Override CSV có header bắt buộc:
 meaning_vi.csv: simplified,pinyin,meaning_vi
 hanviet.csv: simplified,han_viet
 ```
+
+`pinyin` viết cách từng âm tiết, số thanh hoặc dấu thanh đều được (`nü3 ren2`,
+`nǚ rén`); tên riêng viết hoa. Dòng không khớp mục nào làm build dừng và báo lỗi.
+Lệnh build in danh sách từ HSK còn thiếu Hán-Việt, xếp theo cấp.
 
 ## Kiểm tra đầu ra
 

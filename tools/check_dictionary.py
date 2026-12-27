@@ -8,7 +8,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from dictionary_common import is_hanzi, load_cvdict, load_hsk, load_overrides, pinyin_key
+from dictionary_common import is_hanzi, load_hsk, load_overrides
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,12 +18,6 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=ROOT / "assets/dictionary.sqlite")
     parser.add_argument("--hsk", type=Path, default=ROOT / "tools/raw/hsk/complete.json")
-    parser.add_argument("--cvdict", type=Path, default=ROOT / "tools/raw/cvdict/CVDICT.u8")
-    parser.add_argument(
-        "--meaning-overrides",
-        type=Path,
-        default=ROOT / "tools/overrides/meaning_vi.csv",
-    )
     parser.add_argument(
         "--hanviet-overrides",
         type=Path,
@@ -41,16 +35,6 @@ def main() -> int:
         return 1
 
     hsk = load_hsk(args.hsk)
-    cvdict, _cv_lines, _cv_duplicates = load_cvdict(args.cvdict)
-    raw_overrides = load_overrides(
-        args.meaning_overrides,
-        ("simplified", "pinyin", "meaning_vi"),
-        ("simplified", "pinyin"),
-    )
-    meaning_overrides = {
-        (simplified, pinyin_key(pinyin)): value
-        for (simplified, pinyin), value in raw_overrides.items()
-    }
     hanviet_overrides = load_overrides(
         args.hanviet_overrides,
         ("simplified", "han_viet"),
@@ -120,34 +104,53 @@ def main() -> int:
         if fts is None:
             failures.append("FTS prefix xue* returned no result")
 
-        expected_missing_vi = []
-        for simplified, record in hsk.items():
-            key = (simplified, str(record["pinyin_key"]))
-            if key not in cvdict and key not in meaning_overrides:
-                expected_missing_vi.append(simplified)
-        for word in sorted(set(expected_missing_vi)):
+        # One row per reading HSK lists, or HSK decks get surnames and variants.
+        for simplified, count in connection.execute(
+            "SELECT simplified, COUNT(*) FROM dict_entries WHERE hsk_level IS NOT NULL GROUP BY simplified"
+        ):
+            allowed = max(int(hsk[simplified]["readings"]), 1) if simplified in hsk else 0
+            if count > allowed:
+                failures.append(f"{simplified} has {count} HSK rows; expected at most {allowed}")
+
+        for simplified, pinyin in (("能", "néng"), ("和", "hé"), ("北京", "Běi jīng"), ("东西", "dōng xi")):
+            rows = [
+                row[0]
+                for row in connection.execute(
+                    "SELECT pinyin FROM dict_entries WHERE simplified = ? AND hsk_level = 1", (simplified,)
+                )
+            ]
+            if rows != [pinyin]:
+                failures.append(f"{simplified} HSK 1 reading is {rows}; expected {pinyin}")
+
+        for simplified, han_viet in connection.execute(
+            "SELECT simplified, han_viet FROM dict_entries WHERE hsk_level IS NOT NULL AND han_viet <> ''"
+        ):
+            if (simplified,) not in hanviet_overrides and len(han_viet.split()) < sum(map(is_hanzi, simplified)):
+                failures.append(f"{simplified} has incomplete Hán-Việt: {han_viet}")
+
+        missing_vi = [
+            row[0]
+            for row in connection.execute(
+                "SELECT DISTINCT simplified FROM dict_entries "
+                "WHERE hsk_level IS NOT NULL AND meaning_vi = meaning_en ORDER BY hsk_level, simplified"
+            )
+        ]
+        for word in missing_vi:
             print(f"missing Vietnamese source/override (English fallback used): {word}")
 
-        hsk_hanviet_missing: set[str] = set()
-        for simplified in hsk:
-            if (simplified,) in hanviet_overrides:
-                continue
-            for character in simplified:
-                if not is_hanzi(character):
-                    continue
-                row = connection.execute(
-                    "SELECT han_viet_readings FROM hanzi WHERE char = ?",
-                    (character,),
-                ).fetchone()
-                if row is None or not row[0]:
-                    hsk_hanviet_missing.add(simplified)
-                    break
+        hsk_hanviet_missing = [
+            row[0]
+            for row in connection.execute(
+                "SELECT DISTINCT simplified FROM dict_entries "
+                "WHERE hsk_level IS NOT NULL AND han_viet = '' ORDER BY hsk_level, simplified"
+            )
+        ]
 
         print(f"Rows: {row_count:,}; Hanzi rows: {hanzi_count:,}; user_version: {version}")
         print("Distinct HSK 2.0 words: " + ", ".join(f"{level}={count:,}" for level, count in counts_by_level.items()))
-        print(f"HSK words missing Vietnamese source/override: {len(set(expected_missing_vi)):,}")
+        print(f"HSK words missing Vietnamese source/override: {len(missing_vi):,}")
         print(f"HSK words with incomplete Unihan Hán-Việt pending overrides: {len(hsk_hanviet_missing):,}")
-        for word in sorted(hsk_hanviet_missing)[:20]:
+        for word in hsk_hanviet_missing[:20]:
             print(f"  missing Hán-Việt override: {word}")
         print(f"PRAGMA integrity_check: {integrity}")
         print(f"SQLite size: {args.database.stat().st_size:,} bytes")

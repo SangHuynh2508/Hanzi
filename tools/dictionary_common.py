@@ -62,10 +62,15 @@ def normalize_vi(value: str) -> str:
 
 
 def pinyin_key(value: str) -> str:
-    """Canonicalize numbered or marked pinyin into tone-numbered syllables."""
-    key: list[str] = []
+    """Canonicalize numbered or marked pinyin into tone-numbered syllables.
+
+    A leading "^" marks a proper noun ("Neng2" the surname vs "neng2" can), so
+    the two never merge.
+    """
+    value = value.strip().replace("u:", "ü").replace("U:", "Ü")
+    key: list[str] = ["^"] if value[:1].isupper() else []
     for match in _PINYIN_TOKEN.finditer(value):
-        token = match.group(0).lower().replace("u:", "ü")
+        token = match.group(0).lower()
         digit = token[-1] if token[-1:] in "012345" else ""
         letters = token[:-1] if digit else token
         if digit:
@@ -177,6 +182,13 @@ def load_hsk(path: Path) -> dict[str, dict[str, object]]:
             "traditional": form.get("traditional") or simplified,
             "pinyin": numbered_to_marked(numeric_pinyin),
             "pinyin_key": pinyin_key(numeric_pinyin),
+            "pinyin_keys": {
+                pinyin_key((value.get("transcriptions") or {}).get("numeric") or "")
+                for value in forms
+            },
+            # The source repeats the level tag for words HSK lists under two
+            # readings (长 cháng/zhǎng, 还 hái/huán).
+            "readings": sum(value.startswith("old-") for value in item["level"]),
             "meaning_en": "; ".join(dict.fromkeys(meanings)),
             "hsk_level": old_levels[0],
             "freq_rank": item.get("frequency"),
@@ -217,8 +229,8 @@ def load_cedict(path: Path) -> tuple[list[tuple[str, str, str, tuple[str, ...]]]
     return normalized, valid_lines - len(normalized)
 
 
-def load_cvdict(path: Path) -> tuple[dict[tuple[str, str], tuple[str, ...]], int, int]:
-    entries: dict[tuple[str, str], list[str]] = {}
+def load_cvdict(path: Path) -> tuple[dict[tuple[str, str, str], tuple[str, ...]], int, int]:
+    entries: dict[tuple[str, str, str], list[str]] = {}
     valid_lines = 0
     for line in read_dictionary_text(path):
         if not line or line.startswith("#"):
@@ -226,13 +238,14 @@ def load_cvdict(path: Path) -> tuple[dict[tuple[str, str], tuple[str, ...]], int
         parsed = parse_cedict_line(line)
         if parsed is None:
             continue
-        _traditional, simplified, pinyin, definitions = parsed
+        traditional, simplified, pinyin, definitions = parsed
         valid_lines += 1
-        key = (simplified, pinyin_key(pinyin))
-        target = entries.setdefault(key, [])
-        target.extend(definitions)
+        key = pinyin_key(pinyin)
+        entries.setdefault((simplified, traditional, key), []).extend(definitions)
+        # "" = whatever the traditional form; the first one listed wins.
+        entries.setdefault((simplified, "", key), list(definitions))
     normalized = {key: tuple(dict.fromkeys(values)) for key, values in entries.items()}
-    return normalized, valid_lines, valid_lines - len(normalized)
+    return normalized, valid_lines, valid_lines - sum(key[1] != "" for key in normalized)
 
 
 def load_overrides(path: Path, expected_fields: tuple[str, ...], key_fields: tuple[str, ...]) -> dict[tuple[str, ...], str]:
@@ -281,6 +294,20 @@ def load_unihan(path: Path) -> tuple[dict[str, str], dict[str, tuple[str, ...]]]
                     for equivalent in equivalents:
                         variants.setdefault(equivalent, []).append(character)
     return readings, {key: tuple(dict.fromkeys(value)) for key, value in variants.items()}
+
+
+def load_reading_counts(path: Path) -> dict[str, dict[str, int]]:
+    """Corpus frequency of each reading of a character (Unihan kHanyuPinlu)."""
+    counts: dict[str, dict[str, int]] = {}
+    with zipfile.ZipFile(path) as archive, archive.open("Unihan_Readings.txt") as source:
+        for raw in source:
+            fields = raw.decode("utf-8").rstrip("\r\n").split("\t")
+            if len(fields) == 3 and fields[1] == "kHanyuPinlu":
+                counts[chr(int(fields[0][2:], 16))] = {
+                    pinyin_key(reading): int(count)
+                    for reading, count in re.findall(r"([^\s(]+)\((\d+)\)", fields[2])
+                }
+    return counts
 
 
 def first_reading(value: str) -> str:

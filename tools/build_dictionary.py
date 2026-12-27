@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -19,6 +20,7 @@ from dictionary_common import (
     load_hanzi,
     load_hsk,
     load_overrides,
+    load_reading_counts,
     load_unihan,
     normalize_vi,
     numbered_to_marked,
@@ -28,6 +30,89 @@ from dictionary_common import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# HSK words whose everyday entry the rules in hsk_rows() cannot pick out,
+# as "traditional pinyin".
+HSK_READINGS = {
+    "丑": ("醜 chou3",),
+    "云": ("雲 yun2",),
+    "冬": ("冬 dong1",),
+    "凄凉": ("淒涼 qi1 liang2",),
+    "口音": ("口音 kou3 yin1",),
+    "只": ("只 zhi3", "隻 zhi1"),
+    "台风": ("颱風 tai2 feng1",),
+    "吊": ("吊 diao4",),
+    "咸": ("鹹 xian2",),
+    "哄": ("哄 hong3",),
+    "困": ("睏 kun4",),
+    "土地": ("土地 tu3 di4",),
+    "女人": ("女人 nü3 ren2",),
+    "年": ("年 nian2",),
+    "得": ("得 de5", "得 dei3"),
+    "拽": ("拽 zhuai4",),
+    "教": ("教 jiao1",),
+    "款式": ("款式 kuan3 shi4",),
+    "正当": ("正當 zheng4 dang4",),
+    "温和": ("溫和 wen1 he2",),
+    "系": ("系 xi4",),
+    "结果": ("結果 jie2 guo3",),
+    "脏": ("髒 zang1",),
+    "起来": ("起來 qi3 lai5",),
+    "跟前": ("跟前 gen1 qian2",),
+    "过去": ("過去 guo4 qu4",),
+    "重点": ("重點 zhong4 dian3",),
+    "钟": ("鐘 zhong1",),
+    "铺": ("鋪 pu1",),
+}
+_RARE_MEANING = re.compile(
+    r"(\(?(old|archaic|dialect|erhua|unofficial|Japanese)\b.*)?variant of|see |surname |used in |\(?(old|archaic)\)", re.I
+)
+
+
+def hsk_rows(
+    word: str,
+    record: dict[str, object],
+    rows: list[dict[str, object]],
+    reading_counts: dict[str, dict[str, int]],
+) -> list[dict[str, object]]:
+    """The entries of [word] that HSK teaches: one per reading HSK lists."""
+    fixed = []
+    for value in HSK_READINGS.get(word, ()):
+        traditional, pinyin = value.split(" ", 1)
+        fixed.append((traditional, pinyin_key(pinyin)))
+    missing = set(fixed) - {(row["traditional"], row["pinyin_key"]) for row in rows}
+    if missing:
+        raise ValueError(f"HSK_READINGS entry not in CC-CEDICT: {missing}")
+    counts = reading_counts.get(word, {})
+
+    def rank(row: dict[str, object]) -> tuple[object, ...]:
+        key = str(row["pinyin_key"])
+        meanings = row["meaning_en"]
+        return (
+            fixed.index(entry) if (entry := (row["traditional"], key)) in fixed else len(fixed),
+            key not in record["pinyin_keys"],  # type: ignore[operator]
+            key.startswith("^"),
+            bool(_RARE_MEANING.match(str(meanings[0]))) if meanings else True,  # type: ignore[index]
+            -counts.get(key, 0),
+            -key.count("5"),  # 东西 dōng xi "thing" before dōng xī "east and west"
+            -len(meanings),  # type: ignore[arg-type]
+        )
+
+    chosen: dict[str, dict[str, object]] = {}
+    for row in sorted(rows, key=rank):
+        chosen.setdefault(str(row["pinyin_key"]), row)
+    return list(chosen.values())[: max(int(record["readings"]), len(fixed), 1)]  # type: ignore[call-overload]
+
+
+def vietnamese_meanings(
+    cvdict: dict[tuple[str, str, str], tuple[str, ...]],
+    simplified: str,
+    traditional: str,
+    key: str,
+) -> tuple[str, ...]:
+    """Exact match first; any traditional form otherwise, since the CC-CEDICT
+    snapshot CVDICT was translated from spells some of them differently."""
+    return cvdict.get((simplified, traditional, key)) or cvdict.get((simplified, "", key), ())
 
 
 def parse_args() -> argparse.Namespace:
@@ -89,7 +174,7 @@ def sha256(path: Path) -> str:
 def read_entries(args: argparse.Namespace) -> tuple[
     list[dict[str, object]],
     dict[str, dict[str, object]],
-    dict[tuple[str, str], tuple[str, ...]],
+    dict[tuple[str, str, str], tuple[str, ...]],
     int,
     int,
     set[str],
@@ -132,6 +217,26 @@ def read_entries(args: argparse.Namespace) -> tuple[
             "meaning_en": [str(record["meaning_en"])],
         }
 
+    raw_meaning_overrides = load_overrides(
+        args.meaning_overrides,
+        ("simplified", "pinyin", "meaning_vi"),
+        ("simplified", "pinyin"),
+    )
+    meaning_overrides = {
+        (simplified, pinyin_key(pinyin)): value
+        for (simplified, pinyin), value in raw_meaning_overrides.items()
+    }
+    hanviet_overrides = load_overrides(
+        args.hanviet_overrides,
+        ("simplified", "han_viet"),
+        ("simplified",),
+    )
+    known = {(key[0], key[2]) for key in entries_by_key}
+    unused = [key for key in raw_meaning_overrides if (key[0], pinyin_key(key[1])) not in known]
+    unused += [key for key in hanviet_overrides if key[0] not in {word for word, _ in known}]
+    if unused:
+        raise ValueError(f"Overrides that match no entry (check hanzi, pinyin spacing, capitals): {unused}")
+
     if args.hsk_plus_top is not None:
         kept_hsk = {
             simplified
@@ -148,37 +253,29 @@ def read_entries(args: argparse.Namespace) -> tuple[
             if str(entry["simplified"]) in kept_hsk
         }
 
-    raw_meaning_overrides = load_overrides(
-        args.meaning_overrides,
-        ("simplified", "pinyin", "meaning_vi"),
-        ("simplified", "pinyin"),
-    )
-    meaning_overrides = {
-        (simplified, pinyin_key(pinyin)): value
-        for (simplified, pinyin), value in raw_meaning_overrides.items()
+    by_word: dict[str, list[dict[str, object]]] = {}
+    for entry in entries_by_key.values():
+        by_word.setdefault(str(entry["simplified"]), []).append(entry)
+    reading_counts = load_reading_counts(args.unihan)
+    taught = {
+        id(row)
+        for word, record in hsk.items()
+        for row in hsk_rows(word, record, by_word[word], reading_counts)
     }
-    hanviet_overrides = load_overrides(
-        args.hanviet_overrides,
-        ("simplified", "han_viet"),
-        ("simplified",),
-    )
 
     result: list[dict[str, object]] = []
-    missing_vi = {
-        simplified
-        for simplified, record in hsk.items()
-        if (simplified, str(record["pinyin_key"])) not in meaning_overrides
-        and (simplified, str(record["pinyin_key"])) not in cvdict
-    }
+    missing_vi: set[str] = set()
     for entry in entries_by_key.values():
         simplified = str(entry["simplified"])
         pkey = str(entry["pinyin_key"])
-        hsk_info = hsk.get(simplified)
+        hsk_info = hsk[simplified] if id(entry) in taught else None
         english = "; ".join(str(value) for value in entry["meaning_en"] if value)
         vietnamese = meaning_overrides.get((simplified, pkey))
         if vietnamese is None:
-            cv_meanings = cvdict.get((simplified, pkey))
+            cv_meanings = vietnamese_meanings(cvdict, simplified, str(entry["traditional"]), pkey)
             vietnamese = "; ".join(cv_meanings) if cv_meanings else english
+            if hsk_info and not cv_meanings:
+                missing_vi.add(simplified)
         result.append(
             {
                 **entry,
@@ -231,6 +328,8 @@ def _word_han_viet(
                     break
         if reading:
             parts.append(reading.lower())
+        elif is_hanzi(character):
+            return ""  # 北京 must not become just "kinh"; hanviet.csv fills it in
     return " ".join(parts)
 
 
@@ -354,15 +453,7 @@ def build(args: argparse.Namespace) -> None:
         simplified
         for simplified, record in hsk.items()
         if (simplified,) not in hanviet_overrides
-        and len(
-            _word_han_viet(
-                simplified,
-                str(record["traditional"]),
-                unihan_readings,
-                variants,
-            ).split()
-        )
-        < sum(1 for character in simplified if is_hanzi(character))
+        and not _word_han_viet(simplified, str(record["traditional"]), unihan_readings, variants)
     }
     missing_character_readings = sum(1 for row in character_rows if not row[1])
     print(f"Built: {args.output}")
@@ -374,8 +465,8 @@ def build(args: argparse.Namespace) -> None:
     for simplified in sorted(missing_vi):
         print(f"  missing meaning_vi: {simplified}")
     print(f"HSK words with incomplete Unihan Hán-Việt (override CSV needed): {len(missing_hsk_hanviet):,}")
-    for simplified in sorted(missing_hsk_hanviet)[:20]:
-        print(f"  missing Hán-Việt override: {simplified}")
+    for simplified in sorted(missing_hsk_hanviet, key=lambda word: (hsk[word]["hsk_level"], word)):
+        print(f"  missing Hán-Việt override: {simplified} (HSK {hsk[simplified]['hsk_level']})")
     print(f"Hanzi characters without Unihan kVietnamese (including variant fallback): {missing_character_readings:,}")
     print(f"Full-dictionary entries with no Hán-Việt reading: {len(missing_hanviet):,}")
     print(f"SQLite size: {size:,} bytes; integrity_check: ok")
