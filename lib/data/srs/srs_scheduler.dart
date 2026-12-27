@@ -29,12 +29,17 @@ class SrsState {
 /// same state (needed when merging logs from two devices during sync).
 class SrsScheduler {
   SrsScheduler({required double desiredRetention})
-      : _s = fsrs.Scheduler(
-          desiredRetention: desiredRetention,
-          enableFuzzing: false,
-        );
+      : _s = _build(desiredRetention);
 
-  final fsrs.Scheduler _s;
+  fsrs.Scheduler _s;
+
+  /// Applies to reviews from now on; cards already scheduled keep their due.
+  set desiredRetention(double value) => _s = _build(value);
+
+  static fsrs.Scheduler _build(double retention) => fsrs.Scheduler(
+        desiredRetention: retention,
+        enableFuzzing: false,
+      );
 
   SrsState newCard(DateTime nowUtc) {
     _requireUtc(nowUtc);

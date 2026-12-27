@@ -10,9 +10,13 @@ import 'data/repositories/card_repository.dart';
 import 'data/repositories/deck_repository.dart';
 import 'data/repositories/dictionary_repository.dart';
 import 'data/repositories/review_repository.dart';
+import 'data/repositories/settings_repository.dart';
+import 'data/repositories/stats_repository.dart';
+import 'data/services/notification_service.dart';
 import 'data/services/tts_service.dart';
 import 'data/srs/srs_scheduler.dart';
 import 'presentation/screens/splash/splash_screen.dart';
+import 'presentation/state/settings/settings_cubit.dart';
 
 class HanziApp extends StatefulWidget {
   const HanziApp({
@@ -56,7 +60,7 @@ class _HanziAppState extends State<HanziApp> {
       providers: [
         RepositoryProvider(create: (_) => DictionaryRepository(_dictionary!)),
         RepositoryProvider(create: (_) => TtsService()),
-        // ponytail: fixed 0.9 until Settings (L9) feeds desiredRetention.
+        // SettingsCubit below keeps its retention up to date.
         RepositoryProvider(create: (_) => SrsScheduler(desiredRetention: 0.9)),
         RepositoryProvider(
           create: (c) =>
@@ -66,6 +70,9 @@ class _HanziAppState extends State<HanziApp> {
           create: (c) =>
               ReviewRepository(_appDb, scheduler: c.read<SrsScheduler>()),
         ),
+        RepositoryProvider(create: (_) => SettingsRepository(_appDb)),
+        RepositoryProvider(create: (_) => StatsRepository(_appDb)),
+        RepositoryProvider(create: (_) => NotificationService()),
         RepositoryProvider(
           create: (c) => DeckRepository(
             _appDb,
@@ -74,12 +81,25 @@ class _HanziAppState extends State<HanziApp> {
           ),
         ),
       ],
-      child: MaterialApp.router(
-        title: 'Hanzi',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        routerConfig: _router,
+      child: BlocProvider(
+        create: (c) => SettingsCubit(
+          c.read<SettingsRepository>(),
+          c.read<NotificationService>(),
+        ),
+        child: BlocConsumer<SettingsCubit, AppSettings>(
+          listenWhen: (a, b) => a.desiredRetention != b.desiredRetention,
+          listener: (c, s) =>
+              c.read<SrsScheduler>().desiredRetention = s.desiredRetention,
+          buildWhen: (a, b) => a.themeMode != b.themeMode,
+          builder: (_, s) => MaterialApp.router(
+            title: 'Hanzi',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: s.themeMode,
+            routerConfig: _router,
+          ),
+        ),
       ),
     );
   }

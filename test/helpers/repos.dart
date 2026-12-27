@@ -4,6 +4,8 @@ import 'package:doanmonhoc_hanzi/data/repositories/card_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/deck_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/dictionary_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/review_repository.dart';
+import 'package:doanmonhoc_hanzi/data/repositories/settings_repository.dart';
+import 'package:doanmonhoc_hanzi/data/repositories/stats_repository.dart';
 import 'package:doanmonhoc_hanzi/data/srs/srs_scheduler.dart';
 import 'package:drift/native.dart';
 
@@ -16,6 +18,8 @@ class TestRepos {
       : dictionary = DictionaryRepository(dict) {
     cards = CardRepository(app, scheduler: scheduler, clock: clock);
     reviews = ReviewRepository(app, scheduler: scheduler, clock: clock);
+    settings = SettingsRepository(app, clock: clock);
+    stats = StatsRepository(app, clock: clock);
     decks = DeckRepository(app,
         cards: cards, dictionary: dictionary, clock: clock);
   }
@@ -34,6 +38,8 @@ class TestRepos {
   late final CardRepository cards;
   late final ReviewRepository reviews;
   late final DeckRepository decks;
+  late final SettingsRepository settings;
+  late final StatsRepository stats;
 
   Future<void> close() async {
     await app.close();

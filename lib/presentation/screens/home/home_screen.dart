@@ -5,41 +5,47 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_router.dart';
 import '../../../data/repositories/deck_repository.dart';
 import '../../../data/repositories/review_repository.dart';
+import '../../../data/repositories/stats_repository.dart';
+import '../../state/home/home_cubit.dart';
 
 /// Trang chủ theo Figma: "Hôm nay", số thẻ cần ôn, nút ôn, mục lục bộ từ.
-// ponytail: đọc thẳng repository; L9 thay bằng HomeCubit khi có streak và
-// cài đặt.
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  Widget build(BuildContext context) => BlocProvider(
+    create: (c) => HomeCubit(
+      c.read<DeckRepository>(),
+      c.read<ReviewRepository>(),
+      c.read<StatsRepository>(),
+    ),
+    child: const _HomeView(),
+  );
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  late Stream<List<Deck>> _decks;
-  late Future<({int due, int fresh})> _counts;
+class _HomeView extends StatefulWidget {
+  const _HomeView();
+
+  @override
+  State<_HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<_HomeView> {
   bool? _shown;
 
-  /// watchDecks() tính "đến hạn" theo giờ lúc mở stream, còn tab ẩn vẫn
-  /// sống (StatefulShellRoute). Mở lại stream mỗi lần quay về Trang chủ;
-  /// tab ẩn có TickerMode tắt.
+  /// Tab ẩn vẫn sống (StatefulShellRoute) và có TickerMode tắt; tải lại mỗi
+  /// lần quay về Trang chủ.
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final shown = TickerMode.valuesOf(context).enabled;
-    if (shown && _shown != true) _reload();
+    if (shown && _shown != true) context.read<HomeCubit>().load();
     _shown = shown;
   }
 
-  void _reload() {
-    _decks = context.read<DeckRepository>().watchDecks();
-    _counts = context.read<ReviewRepository>().todayCounts();
-  }
-
-  Future<void> _review() async {
-    await context.push(AppRoutes.review);
-    if (mounted) setState(_reload);
+  Future<void> _open(String route) async {
+    await context.push(route);
+    if (mounted) await context.read<HomeCubit>().load();
   }
 
   static const _weekdays = [
@@ -69,11 +75,22 @@ class _HomeScreenState extends State<HomeScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
+        // D6 đặt biểu tượng đồng bộ trước nút này.
+        actions: [
+          IconButton(
+            tooltip: 'Cài đặt',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => _open(AppRoutes.settings),
+          ),
+        ],
       ),
-      body: StreamBuilder<List<Deck>>(
-        stream: _decks,
-        builder: (context, snap) {
-          final decks = snap.data;
+      body: BlocBuilder<HomeCubit, HomeState>(
+        builder: (context, home) {
+          final decks = home.decks;
+          final parts = [
+            if (home.due > 0) '${home.due} thẻ cần ôn',
+            if (home.fresh > 0) '${home.fresh} từ mới',
+          ];
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
             children: [
@@ -82,6 +99,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 '${_weekdays[now.weekday - 1]}, ${now.day} tháng ${now.month}',
                 style: muted,
               ),
+              if (home.streak > 0)
+                Text('Đã ôn ${home.streak} ngày liên tiếp', style: muted),
               const SizedBox(height: 16),
               if (decks == null)
                 const LinearProgressIndicator()
@@ -96,46 +115,29 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Text('Thêm bộ từ'),
                 ),
               ] else ...[
-                FutureBuilder(
-                  future: _counts,
-                  builder: (context, c) {
-                    final n = c.data;
-                    if (n == null) return const SizedBox(height: 120);
-                    final parts = [
-                      if (n.due > 0) '${n.due} thẻ cần ôn',
-                      if (n.fresh > 0) '${n.fresh} từ mới',
-                    ];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text.rich(
-                          parts.isEmpty
-                              ? const TextSpan(text: 'Hôm nay đã ôn xong.')
-                              : TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: parts.join(' và '),
-                                      style: TextStyle(
-                                        color: s.primary,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text:
-                                          ' hôm nay, trong ${decks.length} bộ.',
-                                    ),
-                                  ],
-                                ),
-                          style: text.bodyLarge?.copyWith(fontFamily: 'serif'),
+                Text.rich(
+                  home.done
+                      ? const TextSpan(text: 'Hôm nay đã ôn xong.')
+                      : TextSpan(
+                          children: [
+                            TextSpan(
+                              text: parts.join(' và '),
+                              style: TextStyle(
+                                color: s.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' hôm nay, trong ${decks.length} bộ.',
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: parts.isEmpty ? null : _review,
-                          child: const Text('Ôn ngay'),
-                        ),
-                      ],
-                    );
-                  },
+                  style: text.bodyLarge?.copyWith(fontFamily: 'serif'),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: home.done ? null : () => _open(AppRoutes.review),
+                  child: const Text('Ôn ngay'),
                 ),
                 const SizedBox(height: 32),
                 Text('Mục lục', style: text.titleMedium),
