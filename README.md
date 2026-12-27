@@ -35,7 +35,7 @@
 | Dữ liệu | Nguồn | Giấy phép |
 |---|---|---|
 | Nghĩa tiếng Việt | CVDICT | CC BY-SA 4.0 |
-| Nghĩa tiếng Anh, pinyin | CC-CEDICT | CC BY-SA 3.0 |
+| Nghĩa tiếng Anh, pinyin | CC-CEDICT (bản MDBG hiện hành) | CC BY-SA 4.0 |
 | Âm Hán-Việt | Unihan `kVietnamese` | Unicode License |
 | Bộ thủ | Make Me a Hanzi (`dictionary.txt`) | LGPL-3.0+ |
 | Danh sách HSK | complete-hsk-vocabulary | MIT |

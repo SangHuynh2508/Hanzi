@@ -28,7 +28,7 @@
 | L7 Ôn tập: hàng đợi, phiên lật thẻ, tổng kết | Xong | nhánh `feature/srs-l7-review` |
 | L8 Trắc nghiệm, gõ pinyin, nghe, trộn | Xong | nhánh `feature/app-l8-review-modes` |
 | L9–L14 | Chưa làm (Trang chủ của L9 và giao diện của L11 đã có bản đầu) | |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1 Xong; D2–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1, D2 Xong (D2 build lại khi có CSV của C2); D3–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -48,6 +48,12 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - File hiện tại `assets/dictionary.sqlite` là bản mẫu 20 từ HSK 1, build bằng `tools/build_sample_dictionary.py` từ `test/fixtures/dictionary_sample.sql`. D2 thay file này bằng output của `tools/build_dictionary.py`.
 - **Mỗi lần thay `assets/dictionary.sqlite` phải tăng `kDictionaryBuild`** trong `lib/data/db/dictionary_database.dart`, nếu không máy đã cài app sẽ giữ file cũ. `user_version` chỉ đổi khi đổi schema.
 - Test Dart vẫn dùng `test/fixtures/dictionary_sample.sql` (không đọc file asset), nên thay asset không làm hỏng test.
+
+**Nguồn D2 đã xác minh (thay đổi so với bản kế hoạch ban đầu)**
+- CC-CEDICT: dùng bản tải MDBG hiện hành theo CC BY-SA 4.0, theo xác nhận người phụ trách D2. Bản kế hoạch/spec ban đầu ghi CC BY-SA 3.0; cần dùng giấy phép 4.0 và attribution trong `tools/README.md`.
+- HSK: dùng `complete-hsk-vocabulary` MIT nhưng chỉ lấy nhãn `old-1`–`old-6` (HSK 2.0). Mục HSK 2.0 thiếu trong snapshot CC-CEDICT được thêm từ chính trường pinyin/nghĩa Anh của HSK source.
+- Unihan: ưu tiên `kVietnamese` trên đúng chữ; nếu chữ giản thể thiếu trường này, tra `kTraditionalVariant` rồi lấy `kVietnamese` của chữ truyền thống tương ứng. CSV Hán-Việt ghi đè sau cùng. Thiếu âm của một chữ thì để trống cả từ.
+- `hsk_level` chỉ gán cho cách đọc HSK dạy, không gán cho mọi mục cùng chữ giản thể; họ và tên riêng (pinyin viết hoa) là mục riêng.
 
 **Chữ ký đã đổi so với bản gốc**
 - `TtsService.speak(String hanzi)` trả `Future<bool>` (false khi máy không có engine/giọng tiếng Trung).

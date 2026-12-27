@@ -1,0 +1,1 @@
+# The dictionary builder uses Python 3.11+ standard-library modules only.

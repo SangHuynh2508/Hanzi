@@ -10,7 +10,7 @@ part 'dictionary_database.g.dart';
 
 /// Bump when assets/dictionary.sqlite is rebuilt, so installed apps copy the
 /// new file instead of keeping the old one.
-const int kDictionaryBuild = 1;
+const int kDictionaryBuild = 2;
 
 typedef DictionaryOpener = Future<DictionaryDatabase> Function(
   void Function(double progress) onProgress,
