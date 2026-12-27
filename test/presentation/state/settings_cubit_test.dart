@@ -1,0 +1,52 @@
+import 'package:doanmonhoc_hanzi/data/services/notification_service.dart';
+import 'package:doanmonhoc_hanzi/presentation/state/settings/settings_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/repos.dart';
+
+class _MockNotifications extends Mock implements NotificationService {}
+
+void main() {
+  late TestRepos r;
+  late _MockNotifications notifications;
+  late SettingsCubit cubit;
+
+  setUp(() async {
+    r = await TestRepos.open();
+    notifications = _MockNotifications();
+    when(() => notifications.scheduleDailyReminder(any()))
+        .thenAnswer((_) async {});
+    when(() => notifications.cancelReminder()).thenAnswer((_) async {});
+    cubit = SettingsCubit(r.settings, notifications);
+  });
+  tearDown(() async {
+    await cubit.close();
+    await r.close();
+  });
+
+  test('setReminder(20:30) schedules minute 1230, null cancels', () async {
+    await cubit.setReminder(const TimeOfDay(hour: 20, minute: 30));
+    verify(() => notifications.scheduleDailyReminder(1230)).called(1);
+    expect((await r.settings.current()).reminderMinutes, 1230);
+
+    await cubit.setReminder(null);
+    verify(() => notifications.cancelReminder()).called(1);
+    expect((await r.settings.current()).reminderMinutes, isNull);
+  });
+
+  test('quick successive changes are all kept', () async {
+    await Future.wait([
+      cubit.setNewPerDay(11),
+      cubit.setNewPerDay(12),
+      cubit.setRetention(0.85),
+      cubit.setTheme(ThemeMode.dark),
+    ]);
+    final s = await r.settings.current();
+    expect(
+      (s.newPerDay, s.desiredRetention, s.themeMode),
+      (12, 0.85, ThemeMode.dark),
+    );
+  });
+}

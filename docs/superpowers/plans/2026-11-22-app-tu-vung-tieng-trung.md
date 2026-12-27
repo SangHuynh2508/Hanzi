@@ -14,7 +14,7 @@
 
 **Mới vào nhóm / bắt đầu task đầu tiên:** đọc [`docs/BAT_DAU.md`](../../BAT_DAU.md) trước.
 
-## Trạng thái (cập nhật 16/12/2026)
+## Trạng thái (cập nhật 28/12/2026)
 
 | Task | Trạng thái | Commit |
 |---|---|---|
@@ -27,7 +27,8 @@
 | L6 CRUD bộ từ/thẻ, thêm bộ HSK | Xong | `30cd957` |
 | L7 Ôn tập: hàng đợi, phiên lật thẻ, tổng kết | Xong | nhánh `feature/srs-l7-review` |
 | L8 Trắc nghiệm, gõ pinyin, nghe, trộn | Xong | nhánh `feature/app-l8-review-modes` |
-| L9–L14 | Chưa làm (Trang chủ của L9 và giao diện của L11 đã có bản đầu) | |
+| L9 Trang chủ (streak), Cài đặt, Giấy phép | Xong | nhánh `feature/app-l9-home-settings` |
+| L10–L14 | Chưa làm (giao diện của L11 đã có bản đầu) | |
 | D1–D7 (Ly), C1–C7 (Nhi) | D1, D2 Xong (D2 build lại khi có CSV của C2); D3–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
@@ -71,7 +72,7 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 **Ôn tập (L7)**
 - `ReviewSessionCubit(reviews, scheduler, {deckId, clock})`: nhận thêm `SrsScheduler` để tính khoảng ôn cho 4 nút. State lưu `ratings` (điểm từng thẻ); `done`, `correct`, `wrong` suy ra từ đó.
 - `CardRepository.itemOf(row)` và `srsOf(row)` để public cho `ReviewRepository` dùng lại.
-- Tới khi có L9, `ReviewRepository` đọc `newPerDay` thẳng từ bảng `settings` (dòng id 1) và `SrsScheduler` cố định retention 0.9.
+- `ReviewRepository` đọc `newPerDay` thẳng từ bảng `settings` (dòng id 1).
 - `QueueStrategy.lowestR`/`maxGain` ném `UnimplementedError` cho tới L13.
 - Phiên ôn là route `/review` (ngoài 4 tab), `?deck=<id>` để ôn một bộ. Thẻ "Quên" quay lại ở phiên sau, không lặp trong cùng phiên.
 
@@ -81,8 +82,15 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - Thẻ không có pinyin thì kiểu Gõ pinyin đổi sang Lật thẻ.
 - `TtsService.speak` trả `false` thay vì ném lỗi khi plugin hỏng; kiểu Nghe khi đó hiện pinyin thay cho tiếng.
 
+**Trang chủ và Cài đặt (L9)**
+- `SettingsCubit(settings, notifications)` dùng chung cả app (đặt ở `app.dart`), state chính là `AppSettings`; `setReminder(TimeOfDay?)`, `null` là tắt.
+- `SrsScheduler` có thêm setter `desiredRetention`; `app.dart` gọi khi cài đặt đổi. Chỉ áp dụng cho lần ôn sau đó, không tính lại lịch cũ.
+- `StatsRepository` tạo sẵn với `streak()` thật (kèm test Review Focus 1); L10 thêm các hàm còn lại vào cùng file.
+- D4: giờ nhắc đã lưu và gọi `scheduleDailyReminder`/`cancelReminder`, nhưng chưa xin quyền và chưa đặt lại lịch khi mở app. D3/D6: thêm nút vào cuối `settings_screen.dart`, biểu tượng đồng bộ vào `actions` của Trang chủ.
+- Route thêm: `/settings`, `/settings/licenses`.
+
 **Test**
-- Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
+- Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`, `settings`, `stats`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
 - Widget test có drift stream phải dùng `testAppWidgets(...)` thay cho `testWidgets(...)` và **không** `close()` DB người dùng trong `tearDown` (sẽ treo). Lý do ghi trong `test/helpers/test_app.dart`.
 - Chữ trong app viết tiếng Việt; test tìm widget bằng chữ đó (`find.text('Tạo bộ')`).
 
