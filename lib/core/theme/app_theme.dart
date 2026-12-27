@@ -15,6 +15,13 @@ class AppTheme {
   static const son = Color(0xFFC62828);
   static const sonContainer = Color(0xFFF8E1DE);
 
+  // Hai màu biểu đồ: thực tế / dự đoán. Phân biệt được khi mù màu đỏ-lục, đủ
+  // tương phản với nền sáng và nền tối.
+  static Color chartActual(Brightness b) =>
+      b == Brightness.light ? son : const Color(0xFFE05A50);
+  static Color chartPredicted(Brightness b) =>
+      b == Brightness.light ? const Color(0xFF2F6DA8) : const Color(0xFF4F8FCB);
+
   static const radius = BorderRadius.all(Radius.circular(4));
   static const _serif = 'serif';
 

@@ -19,7 +19,7 @@ class TestRepos {
     cards = CardRepository(app, scheduler: scheduler, clock: clock);
     reviews = ReviewRepository(app, scheduler: scheduler, clock: clock);
     settings = SettingsRepository(app, clock: clock);
-    stats = StatsRepository(app, clock: clock);
+    stats = StatsRepository(app, dictionary: dictionary, clock: clock);
     decks = DeckRepository(app,
         cards: cards, dictionary: dictionary, clock: clock);
   }
