@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../data/repositories/dictionary_repository.dart';
 import '../../state/dictionary/search_cubit.dart';
 import '../../state/dictionary/search_state.dart';
+import '../../widgets/entry_row.dart';
 import '../../widgets/skeleton_list.dart';
 
 class DictionaryScreen extends StatelessWidget {
@@ -16,23 +17,24 @@ class DictionaryScreen extends StatelessWidget {
       create: (context) => SearchCubit(context.read<DictionaryRepository>()),
       child: Scaffold(
         appBar: AppBar(title: const Text('Tra từ')),
-        body: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Builder(
-              builder: (context) => TextField(
-                onChanged: context.read<SearchCubit>().queryChanged,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Chữ Hán, pinyin hoặc tiếng Việt',
-                  border: OutlineInputBorder(),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Builder(
+                builder: (context) => TextField(
+                  onChanged: context.read<SearchCubit>().queryChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Chữ Hán, pinyin hoặc tiếng Việt',
+                  ),
                 ),
               ),
             ),
-          ),
-          const Expanded(child: _Results()),
-        ]),
+            const Expanded(child: _Results()),
+          ],
+        ),
       ),
     );
   }
@@ -46,16 +48,17 @@ class _Results extends StatelessWidget {
     final state = context.watch<SearchCubit>().state;
     return switch (state.status) {
       SearchStatus.initial => const _Message(
-          'Thử gõ 学生, xuesheng, xue2sheng1 hoặc học sinh'),
+        'Thử gõ 学生, xuesheng, xue2sheng1 hoặc học sinh',
+      ),
       SearchStatus.loading => const SkeletonList(),
       SearchStatus.failure => _Message(state.error!),
-      SearchStatus.success when state.results.isEmpty =>
-        const _Message('Không tìm thấy'),
-      SearchStatus.success => ListView.separated(
-          itemCount: state.results.length,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (_, i) => _EntryTile(state.results[i]),
-        ),
+      SearchStatus.success when state.results.isEmpty => const _Message(
+        'Không tìm thấy',
+      ),
+      SearchStatus.success => ListView.builder(
+        itemCount: state.results.length,
+        itemBuilder: (_, i) => _EntryTile(state.results[i]),
+      ),
     };
   }
 }
@@ -66,22 +69,15 @@ class _EntryTile extends StatelessWidget {
   final DictEntry e;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      leading: Hero(
-        tag: 'word-${e.id}',
-        child: Material(
-          type: MaterialType.transparency,
-          child: Text(e.simplified, style: theme.textTheme.headlineSmall),
-        ),
-      ),
-      title: Text('${e.pinyin} · ${e.hanViet}'),
-      subtitle: Text(e.meaningVi, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: e.hskLevel == null ? null : Text('HSK ${e.hskLevel}'),
-      onTap: () => context.push('/dictionary/word/${e.id}', extra: e),
-    );
-  }
+  Widget build(BuildContext context) => EntryRow(
+    hanzi: e.simplified,
+    hanViet: e.hanViet,
+    pinyin: e.pinyin,
+    meaning: e.meaningVi,
+    heroTag: 'word-${e.id}',
+    trailing: e.hskLevel == null ? null : HskTag(e.hskLevel!),
+    onTap: () => context.push('/dictionary/word/${e.id}', extra: e),
+  );
 }
 
 class _Message extends StatelessWidget {
@@ -91,9 +87,9 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(text, textAlign: TextAlign.center),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(text, textAlign: TextAlign.center),
+    ),
+  );
 }
