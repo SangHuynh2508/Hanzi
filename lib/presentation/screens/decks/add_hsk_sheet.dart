@@ -34,20 +34,27 @@ Future<String?> showNewDeckSheet(BuildContext context, DeckListCubit cubit) {
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text('Bộ HSK có sẵn'),
             ),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (var level = 1; level <= 6; level++)
-                ActionChip(
-                  label: Text('HSK $level'),
-                  onPressed: () async {
-                    final id = await cubit.addHsk(level);
-                    if (id == null) {
-                      messenger.showSnackBar(SnackBar(
-                          content: Text('Từ điển chưa có từ HSK $level.')));
-                    }
-                    if (sheet.mounted) Navigator.pop(sheet, id);
-                  },
-                ),
-            ]),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var level = 1; level <= 6; level++)
+                  ActionChip(
+                    label: Text('HSK $level'),
+                    onPressed: () async {
+                      final id = await cubit.addHsk(level);
+                      if (id == null) {
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text('Từ điển chưa có từ HSK $level.'),
+                          ),
+                        );
+                      }
+                      if (sheet.mounted) Navigator.pop(sheet, id);
+                    },
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -68,26 +75,34 @@ Future<({String name, String description})?> showDeckDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(
-          controller: nameCtrl,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Tên bộ'),
-        ),
-        TextField(
-          controller: descCtrl,
-          decoration:
-              const InputDecoration(labelText: 'Mô tả (không bắt buộc)'),
-        ),
-      ]),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: nameCtrl,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Tên bộ'),
+          ),
+          TextField(
+            controller: descCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Mô tả (không bắt buộc)',
+            ),
+          ),
+        ],
+      ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Huỷ'),
+        ),
         FilledButton(
           onPressed: () {
             if (nameCtrl.text.trim().isEmpty) return;
-            Navigator.pop(
-                ctx, (name: nameCtrl.text, description: descCtrl.text));
+            Navigator.pop(ctx, (
+              name: nameCtrl.text,
+              description: descCtrl.text,
+            ));
           },
           child: const Text('Lưu'),
         ),

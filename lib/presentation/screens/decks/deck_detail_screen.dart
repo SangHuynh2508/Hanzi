@@ -6,6 +6,7 @@ import '../../../data/repositories/card_repository.dart';
 import '../../../data/repositories/deck_repository.dart';
 import '../../state/decks/deck_detail_cubit.dart';
 import '../../state/decks/deck_detail_state.dart';
+import '../../widgets/entry_row.dart';
 import '../../widgets/skeleton_list.dart';
 import '../../widgets/undo_snackbar.dart';
 import 'add_hsk_sheet.dart';
@@ -45,10 +46,12 @@ class _DeckDetailView extends StatelessWidget {
             onPressed: deck == null
                 ? null
                 : () async {
-                    final r = await showDeckDialog(context,
-                        title: 'Đổi tên bộ',
-                        name: deck.name,
-                        description: deck.description);
+                    final r = await showDeckDialog(
+                      context,
+                      title: 'Đổi tên bộ',
+                      name: deck.name,
+                      description: deck.description,
+                    );
                     if (r != null) await cubit.rename(r.name, r.description);
                   },
           ),
@@ -61,8 +64,11 @@ class _DeckDetailView extends StatelessWidget {
                     final messenger = ScaffoldMessenger.of(context);
                     cubit.deleteDeck();
                     context.pop();
-                    showUndoSnackBar(messenger, 'Đã xoá bộ "${deck.name}"',
-                        cubit.restoreDeck);
+                    showUndoSnackBar(
+                      messenger,
+                      'Đã xoá bộ "${deck.name}"',
+                      cubit.restoreDeck,
+                    );
                   },
           ),
         ],
@@ -72,54 +78,59 @@ class _DeckDetailView extends StatelessWidget {
         label: const Text('Thêm thẻ'),
         onPressed: () => context.push('/decks/${cubit.deckId}/card'),
       ),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
-            onChanged: cubit.filterChanged,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Lọc theo chữ Hán, pinyin, Hán-Việt, nghĩa',
-              border: OutlineInputBorder(),
-            ),
-          ),
-        ),
-        if (deck != null)
+      body: Column(
+        children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('${deck.cardCount} thẻ · ${deck.dueCount} đến hạn',
-                  style: Theme.of(context).textTheme.bodySmall),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: TextField(
+              onChanged: cubit.filterChanged,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Lọc theo chữ Hán, pinyin, Hán-Việt, nghĩa',
+              ),
             ),
           ),
-        Expanded(
-          child: BlocBuilder<DeckDetailCubit, DeckDetailState>(
-            builder: (context, s) {
-              if (s.loading) return const SkeletonList();
-              if (s.cards.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      s.filter.trim().isEmpty
-                          ? 'Bộ này chưa có thẻ.\nBấm "Thêm thẻ" hoặc thêm từ '
-                              'ở tab Tra từ.'
-                          : 'Không có thẻ nào khớp.',
-                      textAlign: TextAlign.center,
-                    ),
+          if (deck != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${deck.cardCount} thẻ · ${deck.dueCount} đến hạn',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: BlocBuilder<DeckDetailCubit, DeckDetailState>(
+              builder: (context, s) {
+                if (s.loading) return const SkeletonList();
+                if (s.cards.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        s.filter.trim().isEmpty
+                            ? 'Bộ này chưa có thẻ.\nBấm "Thêm thẻ" hoặc thêm từ '
+                                  'ở tab Tra từ.'
+                            : 'Không có thẻ nào khớp.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  itemCount: s.cards.length,
+                  itemBuilder: (_, i) => _CardTile(s.cards[i]),
                 );
-              }
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 88),
-                itemCount: s.cards.length,
-                itemBuilder: (_, i) => _CardTile(s.cards[i]),
-              );
-            },
+              },
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -140,23 +151,25 @@ class _CardTile extends StatelessWidget {
         color: theme.colorScheme.errorContainer,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
-        child: Icon(Icons.delete_outline,
-            color: theme.colorScheme.onErrorContainer),
+        child: Icon(
+          Icons.delete_outline,
+          color: theme.colorScheme.onErrorContainer,
+        ),
       ),
       onDismissed: (_) {
         cubit.deleteCard(card.id);
-        showUndoSnackBar(ScaffoldMessenger.of(context),
-            'Đã xoá thẻ ${card.hanzi}', () => cubit.restoreCard(card.id));
+        showUndoSnackBar(
+          ScaffoldMessenger.of(context),
+          'Đã xoá thẻ ${card.hanzi}',
+          () => cubit.restoreCard(card.id),
+        );
       },
-      child: ListTile(
-        leading: Text(card.hanzi, style: theme.textTheme.headlineSmall),
-        title: Text([card.pinyin, card.hanViet]
-            .where((s) => s.isNotEmpty)
-            .join(' · ')),
-        subtitle:
-            Text(card.meaning, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: () =>
-            context.push('/decks/${cubit.deckId}/card', extra: card),
+      child: EntryRow(
+        hanzi: card.hanzi,
+        hanViet: card.hanViet,
+        pinyin: card.pinyin,
+        meaning: card.meaning,
+        onTap: () => context.push('/decks/${cubit.deckId}/card', extra: card),
       ),
     );
   }

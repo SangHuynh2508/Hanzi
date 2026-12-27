@@ -29,7 +29,7 @@ void main() {
     await tester.tap(find.text('学生'));
     await tester.pumpAndSettle();
     expect(find.text('Chi tiết từ'), findsOneWidget);
-    expect(find.text('Hán-Việt: HỌC SINH'), findsOneWidget);
+    expect(find.text('HỌC SINH'), findsOneWidget);
     expect(find.text('学'), findsOneWidget);
     expect(find.text('生'), findsOneWidget);
   });

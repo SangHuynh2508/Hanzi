@@ -74,7 +74,8 @@ class _CardFormState extends State<_CardForm> {
           listenWhen: (a, b) => !a.saved && b.saved,
           listener: (context, _) {
             ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Đã lưu thẻ ${_hanzi.text.trim()}')));
+              SnackBar(content: Text('Đã lưu thẻ ${_hanzi.text.trim()}')),
+            );
             context.pop();
           },
         ),
@@ -86,38 +87,54 @@ class _CardFormState extends State<_CardForm> {
             TextButton(onPressed: _cubit.save, child: const Text('Lưu')),
           ],
         ),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          TextField(
-            controller: _hanzi,
-            onChanged: _cubit.hanziChanged,
-            style: Theme.of(context).textTheme.headlineSmall,
-            decoration: InputDecoration(
-              labelText: 'Chữ Hán',
-              helperText: 'Gõ chữ Hán để lấy gợi ý từ từ điển',
-              errorText: s.errors['hanzi'],
-              border: const OutlineInputBorder(),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextField(
+              controller: _hanzi,
+              onChanged: _cubit.hanziChanged,
+              style: Theme.of(context).textTheme.headlineSmall,
+              decoration: InputDecoration(
+                labelText: 'Chữ Hán',
+                helperText: 'Gõ chữ Hán để lấy gợi ý từ từ điển',
+                errorText: s.errors['hanzi'],
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
-          for (final e in s.suggestions)
-            ListTile(
-              dense: true,
-              leading: Text(e.simplified,
-                  style: Theme.of(context).textTheme.titleLarge),
-              title: Text('${e.pinyin} · ${e.hanViet}'),
-              subtitle: Text(e.meaningVi,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              onTap: () => _cubit.pickSuggestion(e),
+            for (final e in s.suggestions)
+              ListTile(
+                dense: true,
+                leading: Text(
+                  e.simplified,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                title: Text('${e.pinyin} · ${e.hanViet}'),
+                subtitle: Text(
+                  e.meaningVi,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => _cubit.pickSuggestion(e),
+              ),
+            const SizedBox(height: 16),
+            _field(_pinyin, 'Pinyin', _cubit.pinyinChanged),
+            _field(_hanViet, 'Hán-Việt', _cubit.hanVietChanged),
+            _field(
+              _meaning,
+              'Nghĩa',
+              _cubit.meaningChanged,
+              error: s.errors['meaning'],
             ),
-          const SizedBox(height: 16),
-          _field(_pinyin, 'Pinyin', _cubit.pinyinChanged),
-          _field(_hanViet, 'Hán-Việt', _cubit.hanVietChanged),
-          _field(_meaning, 'Nghĩa', _cubit.meaningChanged,
-              error: s.errors['meaning']),
-          _field(_example, 'Ví dụ (không bắt buộc)', _cubit.exampleChanged,
-              maxLines: 3),
-          const SizedBox(height: 8),
-          FilledButton(onPressed: _cubit.save, child: const Text('Lưu thẻ')),
-        ]),
+            _field(
+              _example,
+              'Ví dụ (không bắt buộc)',
+              _cubit.exampleChanged,
+              maxLines: 3,
+            ),
+            const SizedBox(height: 8),
+            FilledButton(onPressed: _cubit.save, child: const Text('Lưu thẻ')),
+          ],
+        ),
       ),
     );
   }
@@ -128,18 +145,17 @@ class _CardFormState extends State<_CardForm> {
     ValueChanged<String> onChanged, {
     String? error,
     int maxLines = 1,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: TextField(
-          controller: c,
-          onChanged: onChanged,
-          maxLines: maxLines,
-          decoration: InputDecoration(
-            labelText: label,
-            errorText: error,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-      );
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: TextField(
+      controller: c,
+      onChanged: onChanged,
+      maxLines: maxLines,
+      decoration: InputDecoration(
+        labelText: label,
+        errorText: error,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
 }

@@ -37,45 +37,46 @@ class _DeckListView extends StatelessWidget {
           if (id != null && context.mounted) context.push('/decks/$id');
         },
       ),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
-            onChanged: cubit.filterChanged,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Lọc bộ từ',
-              border: OutlineInputBorder(),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: TextField(
+              onChanged: cubit.filterChanged,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Lọc bộ từ',
+              ),
             ),
           ),
-        ),
-        Expanded(
-          child: BlocBuilder<DeckListCubit, DeckListState>(
-            builder: (context, s) {
-              if (s.loading) return const SkeletonList();
-              if (s.decks.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      s.filter.trim().isEmpty
-                          ? 'Chưa có bộ từ nào.\n'
-                              'Bấm "Tạo bộ" để tạo bộ trống hoặc thêm bộ HSK.'
-                          : 'Không có bộ nào khớp.',
-                      textAlign: TextAlign.center,
+          Expanded(
+            child: BlocBuilder<DeckListCubit, DeckListState>(
+              builder: (context, s) {
+                if (s.loading) return const SkeletonList();
+                if (s.decks.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        s.filter.trim().isEmpty
+                            ? 'Chưa có bộ từ nào.\n'
+                                  'Bấm "Tạo bộ" để tạo bộ trống hoặc thêm bộ HSK.'
+                            : 'Không có bộ nào khớp.',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88), // room for FAB
+                  itemCount: s.decks.length,
+                  itemBuilder: (_, i) => _DeckTile(s.decks[i]),
                 );
-              }
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 88), // room for FAB
-                itemCount: s.decks.length,
-                itemBuilder: (_, i) => _DeckTile(s.decks[i]),
-              );
-            },
+              },
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -89,6 +90,7 @@ class _DeckTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<DeckListCubit>();
     final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
     return Dismissible(
       key: ValueKey(deck.id),
       direction: DismissDirection.endToStart,
@@ -100,24 +102,58 @@ class _DeckTile extends StatelessWidget {
       ),
       onDismissed: (_) {
         cubit.delete(deck.id);
-        showUndoSnackBar(ScaffoldMessenger.of(context),
-            'Đã xoá bộ "${deck.name}"', () => cubit.restore(deck.id));
+        showUndoSnackBar(
+          ScaffoldMessenger.of(context),
+          'Đã xoá bộ "${deck.name}"',
+          () => cubit.restore(deck.id),
+        );
       },
-      child: ListTile(
-        leading: CircleAvatar(
-          child: Text(deck.hskLevel?.toString() ??
-              deck.name.characters.first.toUpperCase()),
-        ),
-        title: Text(deck.name),
-        subtitle: Text('${deck.cardCount} thẻ'),
-        trailing: deck.dueCount == 0
-            ? null
-            : Chip(
-                label: Text('${deck.dueCount} đến hạn'),
-                backgroundColor: scheme.primaryContainer,
-                side: BorderSide.none,
-              ),
+      child: InkWell(
         onTap: () => context.push('/decks/${deck.id}'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      deck.name,
+                      style: text.titleLarge?.copyWith(fontFamily: 'serif'),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${deck.cardCount} thẻ',
+                      style: text.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (deck.dueCount > 0)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${deck.dueCount}',
+                      style: text.titleLarge?.copyWith(color: scheme.primary),
+                    ),
+                    Text(
+                      'đến hạn',
+                      style: text.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

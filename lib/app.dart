@@ -9,6 +9,7 @@ import 'data/db/dictionary_database.dart';
 import 'data/repositories/card_repository.dart';
 import 'data/repositories/deck_repository.dart';
 import 'data/repositories/dictionary_repository.dart';
+import 'data/repositories/review_repository.dart';
 import 'data/services/tts_service.dart';
 import 'data/srs/srs_scheduler.dart';
 import 'presentation/screens/splash/splash_screen.dart';
@@ -55,12 +56,15 @@ class _HanziAppState extends State<HanziApp> {
       providers: [
         RepositoryProvider(create: (_) => DictionaryRepository(_dictionary!)),
         RepositoryProvider(create: (_) => TtsService()),
+        // ponytail: fixed 0.9 until Settings (L9) feeds desiredRetention.
+        RepositoryProvider(create: (_) => SrsScheduler(desiredRetention: 0.9)),
         RepositoryProvider(
-          create: (_) => CardRepository(
-            _appDb,
-            // ponytail: fixed 0.9 until Settings (L9) feeds desiredRetention.
-            scheduler: SrsScheduler(desiredRetention: 0.9),
-          ),
+          create: (c) =>
+              CardRepository(_appDb, scheduler: c.read<SrsScheduler>()),
+        ),
+        RepositoryProvider(
+          create: (c) =>
+              ReviewRepository(_appDb, scheduler: c.read<SrsScheduler>()),
         ),
         RepositoryProvider(
           create: (c) => DeckRepository(
