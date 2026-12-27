@@ -27,8 +27,9 @@
 | L6 CRUD bộ từ/thẻ, thêm bộ HSK | Xong | `30cd957` |
 | L7 Ôn tập: hàng đợi, phiên lật thẻ, tổng kết | Xong | nhánh `feature/srs-l7-review` |
 | L8 Trắc nghiệm, gõ pinyin, nghe, trộn | Xong | nhánh `feature/app-l8-review-modes` |
-| L9 Trang chủ (streak), Cài đặt, Giấy phép | Xong | nhánh `feature/app-l9-home-settings` |
-| L10–L14 | Chưa làm (giao diện của L11 đã có bản đầu) | |
+| L9 Trang chủ (streak), Cài đặt, Giấy phép | Xong | PR 9 |
+| L10 Thống kê | Xong | nhánh `feature/app-l10-stats` |
+| L11–L14 | Chưa làm (giao diện của L11 đã có bản đầu) | |
 | D1–D7 (Ly), C1–C7 (Nhi) | D1, D2 Xong (D2 build lại khi có CSV của C2); D3–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
@@ -85,9 +86,15 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 **Trang chủ và Cài đặt (L9)**
 - `SettingsCubit(settings, notifications)` dùng chung cả app (đặt ở `app.dart`), state chính là `AppSettings`; `setReminder(TimeOfDay?)`, `null` là tắt.
 - `SrsScheduler` có thêm setter `desiredRetention`; `app.dart` gọi khi cài đặt đổi. Chỉ áp dụng cho lần ôn sau đó, không tính lại lịch cũ.
-- `StatsRepository` tạo sẵn với `streak()` thật (kèm test Review Focus 1); L10 thêm các hàm còn lại vào cùng file.
+- `StatsRepository.streak()` làm luôn bản thật ở L9 (kèm test Review Focus 1).
 - D4: giờ nhắc đã lưu và gọi `scheduleDailyReminder`/`cancelReminder`, nhưng chưa xin quyền và chưa đặt lại lịch khi mở app. D3/D6: thêm nút vào cuối `settings_screen.dart`, biểu tượng đồng bộ vào `actions` của Trang chủ.
 - Route thêm: `/settings`, `/settings/licenses`.
+
+**Thống kê (L10)**
+- `StatsRepository` nhận thêm `dictionary:` để biết cấp HSK của từ trong bộ tự tạo; `DictionaryRepository` có thêm `byIds`. Cấp lấy từ mục từ điển (khi chữ còn khớp), không có thì lấy cấp của bộ.
+- `forecast()` bỏ qua thẻ chưa học lần nào: chúng có `due` = lúc tạo, tính vào thì thêm một bộ HSK là cột hôm nay vọt lên hàng trăm.
+- `forgettingCurve()` không tính lần ôn đầu tiên của thẻ và không trả về nhóm trống. Cả ba hàm bỏ qua thẻ và bộ đã xoá; `streak()` thì vẫn tính, vì xoá bộ không làm mất ngày đã học.
+- `StatsRepository.snapshot()` gom cả bốn cho `StatsCubit`. Khung chung của biểu đồ: `widgets/charts/chart_frame.dart`; màu: `AppTheme.chartActual/chartPredicted`.
 
 **Test**
 - Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`, `settings`, `stats`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.

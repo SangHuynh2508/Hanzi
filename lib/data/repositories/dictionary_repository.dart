@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:equatable/equatable.dart';
 
@@ -96,6 +98,12 @@ class DictionaryRepository {
         'SELECT * FROM dict_entries WHERE id = ?1', [Variable.withInt(id)]);
     return r.isEmpty ? null : r.first;
   }
+
+  Future<List<DictEntry>> byIds(Iterable<int> ids) => _select(
+        'SELECT * FROM dict_entries '
+        'WHERE id IN (SELECT value FROM json_each(?1))',
+        [Variable.withString(jsonEncode(ids.toList()))],
+      );
 
   /// One [HanziInfo] per distinct Chinese character of [word], in order.
   /// Characters missing from the hanzi table come back with empty fields.

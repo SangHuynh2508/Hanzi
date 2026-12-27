@@ -44,6 +44,7 @@ dependencies:
   path: ^1.9.1
   fsrs: ^2.0.1
   flutter_tts: ^4.2.5
+  fl_chart: ^1.3.2
 
 dev_dependencies:
   flutter_test:

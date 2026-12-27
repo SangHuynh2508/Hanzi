@@ -71,7 +71,12 @@ class _HanziAppState extends State<HanziApp> {
               ReviewRepository(_appDb, scheduler: c.read<SrsScheduler>()),
         ),
         RepositoryProvider(create: (_) => SettingsRepository(_appDb)),
-        RepositoryProvider(create: (_) => StatsRepository(_appDb)),
+        RepositoryProvider(
+          create: (c) => StatsRepository(
+            _appDb,
+            dictionary: c.read<DictionaryRepository>(),
+          ),
+        ),
         RepositoryProvider(create: (_) => NotificationService()),
         RepositoryProvider(
           create: (c) => DeckRepository(
