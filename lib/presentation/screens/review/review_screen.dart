@@ -5,16 +5,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/card_repository.dart';
+import '../../../data/repositories/dictionary_repository.dart';
+import '../../../data/repositories/quiz_builder.dart';
 import '../../../data/repositories/review_repository.dart';
 import '../../../data/srs/srs_scheduler.dart';
 import '../../state/review/review_session_cubit.dart';
 import '../../state/review/review_session_state.dart';
 import '../../widgets/flip_card.dart';
 import 'mode_picker.dart';
+import 'modes/choice_view.dart';
+import 'modes/listening_view.dart';
+import 'modes/typing_view.dart';
 import 'review_summary_screen.dart';
 
-/// Phiên ôn: chọn kiểu, rồi lật từng mục từ và chấm bằng 4 nút có khoảng
-/// ôn thật của FSRS. [deckId] null = ôn mọi bộ.
+/// Phiên ôn: chọn kiểu, rồi hỏi từng thẻ. Lật thẻ chấm bằng 4 nút có khoảng
+/// ôn thật của FSRS; ba kiểu còn lại tự chấm. [deckId] null = ôn mọi bộ.
 class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key, this.deckId});
 
@@ -29,6 +34,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     context.read<ReviewRepository>(),
     context.read<SrsScheduler>(),
     deckId: widget.deckId,
+    quiz: QuizBuilder(context.read<DictionaryRepository>()),
   );
   bool _started = false;
 
@@ -48,9 +54,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
       body: SafeArea(
         child: !_started
             ? ModePicker(
-                onStart: () {
+                onStart: (mode, {required mixed}) {
                   setState(() => _started = true);
-                  _cubit.start();
+                  _cubit.start(mode: mode, mixed: mixed);
                 },
               )
             : BlocBuilder<ReviewSessionCubit, ReviewSessionState>(
@@ -126,13 +132,47 @@ class _Session extends StatelessWidget {
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
-              child: FlipCard(
-                key: ValueKey(card.id),
-                flipped: back,
-                onTap: cubit.flip,
-                front: _Face(child: _Front(card)),
-                back: _Face(child: _Back(card)),
+              child: KeyedSubtree(
+                key: ValueKey('${card.id}/${state.mode.name}'),
+                child: _body(card, back),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(CardItem card, bool back) {
+    final q = state.question;
+    return switch (state.mode) {
+      ReviewMode.choice when q != null => ChoiceView(
+        question: q,
+        chosen: state.chosen,
+        onChoose: cubit.choose,
+        onNext: cubit.next,
+      ),
+      ReviewMode.listening when q != null => ListeningView(
+        question: q,
+        chosen: state.chosen,
+        onChoose: cubit.choose,
+        onNext: cubit.next,
+      ),
+      ReviewMode.typing => TypingView(
+        card: card,
+        result: state.typed,
+        onSubmit: cubit.submitTyped,
+        onNext: cubit.next,
+      ),
+      _ => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: FlipCard(
+              flipped: back,
+              onTap: cubit.flip,
+              front: _Face(child: _Front(card)),
+              back: _Face(child: _Back(card)),
             ),
           ),
           const SizedBox(height: 16),
@@ -148,11 +188,10 @@ class _Session extends StatelessWidget {
             ),
         ],
       ),
-    );
+    };
   }
 }
 
-/// Mặt thẻ: tờ giấy trắng, viền kẻ 1px, bo 4dp.
 class _Face extends StatelessWidget {
   const _Face({required this.child});
 

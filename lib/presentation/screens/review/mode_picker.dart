@@ -1,13 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Chọn kiểu ôn trước khi vào phiên. L7 mới có Lật thẻ; ba kiểu còn lại
-/// và Trộn bật ở L8.
-class ModePicker extends StatelessWidget {
+import '../../../data/repositories/review_repository.dart';
+
+/// Chọn kiểu ôn trước khi vào phiên. Thẻ mới luôn là Lật thẻ, dù chọn gì.
+class ModePicker extends StatefulWidget {
   const ModePicker({super.key, required this.onStart});
 
-  final VoidCallback onStart;
+  /// [mixed] = Trộn: mỗi thẻ đã học được hỏi bằng một kiểu ngẫu nhiên.
+  final void Function(ReviewMode mode, {required bool mixed}) onStart;
 
-  static const _later = ['Trắc nghiệm', 'Gõ pinyin', 'Nghe', 'Trộn'];
+  @override
+  State<ModePicker> createState() => _ModePickerState();
+}
+
+class _ModePickerState extends State<ModePicker> {
+  static const _options = [
+    (ReviewMode.flip, 'Lật thẻ'),
+    (ReviewMode.choice, 'Trắc nghiệm'),
+    (ReviewMode.typing, 'Gõ pinyin'),
+    (ReviewMode.listening, 'Nghe'),
+    (null, 'Trộn'),
+  ];
+
+  /// Index in [_options].
+  int _picked = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -24,19 +40,24 @@ class ModePicker extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            ChoiceChip(
-              label: const Text('Lật thẻ'),
-              selected: true,
-              onSelected: (_) {},
-            ),
-            for (final m in _later)
-              ChoiceChip(label: Text(m), selected: false, onSelected: null),
+            for (var i = 0; i < _options.length; i++)
+              ChoiceChip(
+                label: Text(_options[i].$2),
+                selected: _picked == i,
+                onSelected: (_) => setState(() => _picked = i),
+              ),
           ],
         ),
         const SizedBox(height: 8),
-        Text('Các kiểu khác sẽ có ở bản sau.', style: muted),
+        Text('Từ mới luôn được hỏi bằng Lật thẻ.', style: muted),
         const SizedBox(height: 32),
-        FilledButton(onPressed: onStart, child: const Text('Bắt đầu')),
+        FilledButton(
+          onPressed: () {
+            final mode = _options[_picked].$1;
+            widget.onStart(mode ?? ReviewMode.flip, mixed: mode == null);
+          },
+          child: const Text('Bắt đầu'),
+        ),
       ],
     );
   }
