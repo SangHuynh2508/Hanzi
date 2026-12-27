@@ -14,7 +14,7 @@
 
 **Mới vào nhóm / bắt đầu task đầu tiên:** đọc [`docs/BAT_DAU.md`](../../BAT_DAU.md) trước.
 
-## Trạng thái (cập nhật 22/11/2026)
+## Trạng thái (cập nhật 16/12/2026)
 
 | Task | Trạng thái | Commit |
 |---|---|---|
@@ -25,7 +25,8 @@
 | L4 Hai drift DB, từ điển mẫu 20 từ, splash | Xong | `ce66dfe` |
 | L5 Tra từ, chi tiết từ, TTS | Xong | `8fb388d`, `c81869b` |
 | L6 CRUD bộ từ/thẻ, thêm bộ HSK | Xong | `30cd957` |
-| L7–L14 | Chưa làm | |
+| L7 Ôn tập: hàng đợi, phiên lật thẻ, tổng kết | Xong | nhánh `feature/srs-l7-review` |
+| L8–L14 | Chưa làm (Trang chủ của L9 và giao diện của L11 đã có bản đầu) | |
 | D1–D7 (Ly), C1–C7 (Nhi) | D1 Xong; D2–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
@@ -60,8 +61,15 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - DateTime lưu dạng text ISO-8601 (`build.yaml`: `store_date_time_values_as_text`).
 - File `*.g.dart` được commit. Chỉ chạy `dart run build_runner build --delete-conflicting-outputs` khi sửa bảng drift hoặc `dictionary.drift`, rồi commit file sinh ra.
 
+**Ôn tập (L7)**
+- `ReviewSessionCubit(reviews, scheduler, {deckId, clock})`: nhận thêm `SrsScheduler` để tính khoảng ôn cho 4 nút. State lưu `ratings` (điểm từng thẻ); `done`, `correct`, `wrong` suy ra từ đó.
+- `CardRepository.itemOf(row)` và `srsOf(row)` để public cho `ReviewRepository` dùng lại.
+- Tới khi có L9, `ReviewRepository` đọc `newPerDay` thẳng từ bảng `settings` (dòng id 1) và `SrsScheduler` cố định retention 0.9.
+- `QueueStrategy.lowestR`/`maxGain` ném `UnimplementedError` cho tới L13.
+- Phiên ôn là route `/review` (ngoài 4 tab), `?deck=<id>` để ôn một bộ. Thẻ "Quên" quay lại ở phiên sau, không lặp trong cùng phiên.
+
 **Test**
-- Helper trong `test/helpers/`: `TestRepos.open()` (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
+- Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
 - Widget test có drift stream phải dùng `testAppWidgets(...)` thay cho `testWidgets(...)` và **không** `close()` DB người dùng trong `tearDown` (sẽ treo). Lý do ghi trong `test/helpers/test_app.dart`.
 - Chữ trong app viết tiếng Việt; test tìm widget bằng chữ đó (`find.text('Tạo bộ')`).
 

@@ -104,7 +104,7 @@ class CardRepository {
         (_) => OrderingTerm.asc(const CustomExpression<int>('rowid')),
       ]);
     return q.watch().map((rows) =>
-        rows.map(_item).where((c) => _matches(c, filter)).toList());
+        rows.map(itemOf).where((c) => _matches(c, filter)).toList());
   }
 
   Future<String> create(String deckId, CardDraft draft) async {
@@ -165,7 +165,8 @@ class CardRepository {
     );
   }
 
-  static CardItem _item(Card r) => CardItem(
+  /// Row -> model; shared with ReviewRepository.
+  static CardItem itemOf(Card r) => CardItem(
         id: r.id,
         deckId: r.deckId,
         hanzi: r.hanzi,
@@ -174,14 +175,16 @@ class CardRepository {
         meaning: r.meaning,
         example: r.example,
         dictEntryId: r.dictEntryId,
-        srs: SrsState(
-          state: r.srsState,
-          step: r.srsStep,
-          stability: r.stability,
-          difficulty: r.difficulty,
-          due: r.due,
-          lastReview: r.lastReview,
-        ),
+        srs: srsOf(r),
+      );
+
+  static SrsState srsOf(Card r) => SrsState(
+        state: r.srsState,
+        step: r.srsStep,
+        stability: r.stability,
+        difficulty: r.difficulty,
+        due: r.due,
+        lastReview: r.lastReview,
       );
 
   // ponytail: filters in Dart, fine for a few thousand cards per deck;

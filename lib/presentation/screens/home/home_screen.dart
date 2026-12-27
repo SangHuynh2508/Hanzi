@@ -4,10 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../data/repositories/deck_repository.dart';
+import '../../../data/repositories/review_repository.dart';
 
-/// Trang chủ theo Figma: "Hôm nay", số thẻ đến hạn, nút ôn, mục lục bộ từ.
-// ponytail: đọc thẳng watchDecks(); L9 thay bằng HomeCubit khi có streak,
-// từ mới trong ngày và cài đặt.
+/// Trang chủ theo Figma: "Hôm nay", số thẻ cần ôn, nút ôn, mục lục bộ từ.
+// ponytail: đọc thẳng repository; L9 thay bằng HomeCubit khi có streak và
+// cài đặt.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -17,6 +18,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late Stream<List<Deck>> _decks;
+  late Future<({int due, int fresh})> _counts;
   bool? _shown;
 
   /// watchDecks() tính "đến hạn" theo giờ lúc mở stream, còn tab ẩn vẫn
@@ -26,10 +28,18 @@ class _HomeScreenState extends State<HomeScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final shown = TickerMode.valuesOf(context).enabled;
-    if (shown && _shown != true) {
-      _decks = context.read<DeckRepository>().watchDecks();
-    }
+    if (shown && _shown != true) _reload();
     _shown = shown;
+  }
+
+  void _reload() {
+    _decks = context.read<DeckRepository>().watchDecks();
+    _counts = context.read<ReviewRepository>().todayCounts();
+  }
+
+  Future<void> _review() async {
+    await context.push(AppRoutes.review);
+    if (mounted) setState(_reload);
   }
 
   static const _weekdays = [
@@ -64,7 +74,6 @@ class _HomeScreenState extends State<HomeScreen> {
         stream: _decks,
         builder: (context, snap) {
           final decks = snap.data;
-          final due = decks?.fold<int>(0, (n, d) => n + d.dueCount) ?? 0;
           return ListView(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
             children: [
@@ -87,32 +96,47 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Text('Thêm bộ từ'),
                 ),
               ] else ...[
-                Text.rich(
-                  due == 0
-                      ? const TextSpan(
-                          text: 'Hôm nay không còn thẻ nào đến hạn.',
-                        )
-                      : TextSpan(
-                          children: [
-                            TextSpan(
-                              text: '$due thẻ đến hạn',
-                              style: TextStyle(
-                                color: s.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            TextSpan(
-                              text: ' ôn hôm nay, trong ${decks.length} bộ.',
-                            ),
-                          ],
+                FutureBuilder(
+                  future: _counts,
+                  builder: (context, c) {
+                    final n = c.data;
+                    if (n == null) return const SizedBox(height: 120);
+                    final parts = [
+                      if (n.due > 0) '${n.due} thẻ cần ôn',
+                      if (n.fresh > 0) '${n.fresh} từ mới',
+                    ];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text.rich(
+                          parts.isEmpty
+                              ? const TextSpan(text: 'Hôm nay đã ôn xong.')
+                              : TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: parts.join(' và '),
+                                      style: TextStyle(
+                                        color: s.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text:
+                                          ' hôm nay, trong ${decks.length} bộ.',
+                                    ),
+                                  ],
+                                ),
+                          style: text.bodyLarge?.copyWith(fontFamily: 'serif'),
                         ),
-                  style: text.bodyLarge?.copyWith(fontFamily: 'serif'),
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: parts.isEmpty ? null : _review,
+                          child: const Text('Ôn ngay'),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 20),
-                // Phiên ôn thuộc L7; nút để sẵn chỗ theo thiết kế.
-                const FilledButton(onPressed: null, child: Text('Ôn ngay')),
-                const SizedBox(height: 8),
-                Text('Phiên ôn sẽ có ở bản sau.', style: muted),
                 const SizedBox(height: 32),
                 Text('Mục lục', style: text.titleMedium),
                 const SizedBox(height: 4),
