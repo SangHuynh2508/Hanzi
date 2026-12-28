@@ -70,26 +70,44 @@ class QuizLayout extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Lựa chọn nằm sát đáy; nghĩa dài thì cả đề và lựa chọn cùng cuộn.
         Expanded(
-          child: SingleChildScrollView(child: Center(child: prompt)),
+          child: LayoutBuilder(
+            builder: (_, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Center(child: prompt),
+                    ),
+                    Column(
+                      spacing: 8,
+                      children: [
+                        for (var i = 0; i < question.options.length; i++)
+                          AnswerOption(
+                            text: question.options[i],
+                            style: optionStyle,
+                            result: chosen == null
+                                ? null
+                                : i == question.correctIndex
+                                ? true
+                                : i == chosen
+                                ? false
+                                : null,
+                            onTap: chosen == null ? () => onChoose(i) : null,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 16),
-        for (var i = 0; i < question.options.length; i++) ...[
-          AnswerOption(
-            text: question.options[i],
-            style: optionStyle,
-            result: chosen == null
-                ? null
-                : i == question.correctIndex
-                ? true
-                : i == chosen
-                ? false
-                : null,
-            onTap: chosen == null ? () => onChoose(i) : null,
-          ),
-          const SizedBox(height: 8),
-        ],
-        const SizedBox(height: 8),
         SizedBox(
           height: 56,
           child: FilledButton(

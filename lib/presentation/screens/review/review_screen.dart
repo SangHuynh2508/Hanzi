@@ -227,10 +227,15 @@ class _Front extends StatelessWidget {
       children: [
         Expanded(
           child: Center(
-            child: FittedBox(
-              child: Text(
-                card.hanzi,
-                style: AppTheme.hanL.copyWith(color: s.onSurface),
+            // Chữ to theo chiều rộng thẻ; chặn lại để một chữ không chiếm
+            // hết màn hình máy tính bảng.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: FittedBox(
+                child: Text(
+                  card.hanzi,
+                  style: AppTheme.hanL.copyWith(color: s.onSurface),
+                ),
               ),
             ),
           ),
