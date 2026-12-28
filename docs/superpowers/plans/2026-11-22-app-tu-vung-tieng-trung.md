@@ -28,8 +28,9 @@
 | L7 Ôn tập: hàng đợi, phiên lật thẻ, tổng kết | Xong | nhánh `feature/srs-l7-review` |
 | L8 Trắc nghiệm, gõ pinyin, nghe, trộn | Xong | nhánh `feature/app-l8-review-modes` |
 | L9 Trang chủ (streak), Cài đặt, Giấy phép | Xong | PR 9 |
-| L10 Thống kê | Xong | nhánh `feature/app-l10-stats` |
-| L11–L14 | Chưa làm (giao diện của L11 đã có bản đầu) | |
+| L10 Thống kê | Xong | PR 10 |
+| L11 Animation, 3 cỡ màn hình | Xong | nhánh `feature/app-l11-polish` |
+| L12–L14 | Chưa làm | |
 | D1–D7 (Ly), C1–C7 (Nhi) | D1, D2 Xong (D2 build lại khi có CSV của C2); D3–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
@@ -95,6 +96,11 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - `forecast()` bỏ qua thẻ chưa học lần nào: chúng có `due` = lúc tạo, tính vào thì thêm một bộ HSK là cột hôm nay vọt lên hàng trăm.
 - `forgettingCurve()` không tính lần ôn đầu tiên của thẻ và không trả về nhóm trống. Cả ba hàm bỏ qua thẻ và bộ đã xoá; `streak()` thì vẫn tính, vì xoá bộ không làm mất ngày đã học.
 - `StatsRepository.snapshot()` gom cả bốn cho `StatsCubit`. Khung chung của biểu đồ: `widgets/charts/chart_frame.dart`; màu: `AppTheme.chartActual/chartPredicted`.
+
+**Animation, bố cục (L11)**
+- Màn mở chồng lên tab phải khai báo bằng `pageBuilder: (c, s) => _page(c, s, ...)` trong `app_router.dart` để có chung hiệu ứng mờ dần + trượt; `builder` chỉ dùng cho 4 tab gốc.
+- Chuyển trang, khung xương và lật thẻ đều tắt khi máy bật "Xoá ảnh động" (`MediaQuery.disableAnimationsOf`).
+- Thêm màn mới thì thêm vào `test/presentation/responsive_test.dart` (3 cỡ × 2 theme, dữ liệu cố ý dài). D3 thêm màn đăng nhập vào đây.
 
 **Test**
 - Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`, `settings`, `stats`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.

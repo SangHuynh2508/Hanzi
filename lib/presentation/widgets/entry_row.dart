@@ -31,7 +31,11 @@ class EntryRow extends StatelessWidget {
     if (heroTag != null) {
       head = Hero(
         tag: heroTag!,
-        child: Material(type: MaterialType.transparency, child: head),
+        child: Material(
+          type: MaterialType.transparency,
+          // Scales with the flight instead of jumping between two sizes.
+          child: FittedBox(child: head),
+        ),
       );
     }
     return InkWell(

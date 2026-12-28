@@ -10,7 +10,7 @@ Future<String?> showNewDeckSheet(BuildContext context, DeckListCubit cubit) {
     context: context,
     showDragHandle: true,
     builder: (sheet) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -74,6 +74,7 @@ Future<({String name, String description})?> showDeckDialog(
   return showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true, // the keyboard leaves little room
       title: Text(title),
       content: Column(
         mainAxisSize: MainAxisSize.min,

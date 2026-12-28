@@ -170,12 +170,29 @@ class _TocRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            Text(deck.name, style: text.bodyLarge),
-            const SizedBox(width: 8),
             Expanded(
-              child: CustomPaint(
-                size: const Size.fromHeight(2),
-                painter: _DotsPainter(s.onSurfaceVariant),
+              child: LayoutBuilder(
+                builder: (_, box) => Row(
+                  children: [
+                    ConstrainedBox(
+                      // Tên dài thì cắt bớt, vẫn chừa chỗ cho vài dấu chấm.
+                      constraints: BoxConstraints(maxWidth: box.maxWidth - 24),
+                      child: Text(
+                        deck.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodyLarge,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: CustomPaint(
+                        size: const Size.fromHeight(2),
+                        painter: _DotsPainter(s.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 8),
