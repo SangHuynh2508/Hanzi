@@ -93,20 +93,40 @@ class AppDatabase extends _$AppDatabase {
 
   AppDatabase.open() : super(driftDatabase(name: 'app'));
 
+  /// Removes account-owned data on confirmed sign-out. The read-only
+  /// dictionary lives in another database and is never affected.
+  Future<void> clearUserData() => transaction(() async {
+    await delete(reviewLogs).go();
+    await delete(cards).go();
+    await delete(decks).go();
+    await (update(settings)..where((row) => row.id.equals(1))).write(
+      const SettingsCompanion(
+        desiredRetention: Value(0.9),
+        newPerDay: Value(10),
+        reminderMinutes: Value(null),
+        themeMode: Value('system'),
+        updatedAt: Value(null),
+        dirty: Value(false),
+      ),
+    );
+    await (update(syncState)..where((row) => row.id.equals(1))).write(
+      const SyncStateCompanion(lastPulledAt: Value(null)),
+    );
+  });
+
   @override
   int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await into(settings)
-              .insert(SettingsCompanion.insert(id: const Value(1)));
-          await into(syncState)
-              .insert(SyncStateCompanion.insert(id: const Value(1)));
-        },
-        beforeOpen: (details) async {
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await into(settings).insert(SettingsCompanion.insert(id: const Value(1)));
+      await into(syncState)
+          .insert(SyncStateCompanion.insert(id: const Value(1)));
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 }

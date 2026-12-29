@@ -6,6 +6,8 @@ import 'package:doanmonhoc_hanzi/core/utils/clock.dart';
 import 'package:doanmonhoc_hanzi/data/db/app_database.dart';
 import 'package:doanmonhoc_hanzi/data/remote/sync_service.dart';
 import 'package:doanmonhoc_hanzi/data/services/connectivity_service.dart';
+import 'package:doanmonhoc_hanzi/data/srs/replay.dart';
+import 'package:doanmonhoc_hanzi/data/srs/srs_scheduler.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,7 +139,7 @@ void main() {
       expect(deck.dirty, isFalse);
       final card = await db.select(db.cards).getSingle();
       expect(card.deletedAt, later);
-      expect(card.dirty, isFalse);
+      expect(card.dirty, isFalse); // Replay and its follow-up push both worked.
       expect((await db.select(db.reviewLogs).get()).length, 2);
       final settings = await db.select(db.settings).getSingle();
       expect(settings.newPerDay, 21);
@@ -279,43 +281,136 @@ service cloud.firestore {
     await expectLater(secured.doc('public/doc').get(), throwsA(anything));
   });
 
-  test('a local edit during a pending commit remains dirty', () async {
-    await _insertDeck(db, updatedAt: created);
-    final gate = Completer<void>();
-    var paused = false;
-    final blocked = SyncService(
-      database: db,
-      firestore: firestore,
-      auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid)),
-      connectivity: ConnectivityService(
-        connectivity: connectivity,
-        internetProbe: () async => true,
-      ),
-      requestExecutor: <T>(request, timeout) async {
-        if (!paused) {
-          paused = true;
+  test(
+    'pulling new review logs replays the card from all local logs',
+    () async {
+      final scheduler = SrsScheduler(desiredRetention: 0.9);
+      await _insertDeck(db, updatedAt: created);
+      await _insertCard(db, updatedAt: created);
+      await _insertLog(db, id: 'local-log', reviewedAt: created);
+      await firestore.doc('users/$uid/reviewLogs/remote-log').set({
+        'id': 'remote-log',
+        'cardId': 'card-1',
+        'rating': 4,
+        'reviewedAt': Timestamp.fromDate(later),
+        'durationMs': 850,
+        'mode': 'choice',
+        'retrievabilityBefore': 0.88,
+        'serverUpdatedAt': Timestamp.fromDate(later),
+      });
+      final replaying = SyncService(
+        database: db,
+        firestore: firestore,
+        auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid)),
+        connectivity: ConnectivityService(
+          connectivity: connectivity,
+          internetProbe: () async => true,
+        ),
+        scheduler: scheduler,
+      );
+
+      await replaying.syncNow();
+
+      final card = await db.select(db.cards).getSingle();
+      final expected = replayLogs(scheduler, created, [
+        (rating: 3, reviewedAt: created),
+        (rating: 4, reviewedAt: later),
+      ]);
+      expect(card.srsState, expected.state);
+      expect(card.srsStep, expected.step);
+      expect(card.stability, expected.stability);
+      expect(card.difficulty, expected.difficulty);
+      expect(card.due, expected.due);
+      expect(card.lastReview, expected.lastReview);
+      expect(card.dirty, isFalse);
+      expect((await db.select(db.reviewLogs).get()).length, 2);
+      final remoteCard = (await firestore.doc('users/$uid/cards/card-1').get())
+          .data()!;
+      expect(remoteCard['srsState'], expected.state);
+      expect(remoteCard['due'], Timestamp.fromDate(expected.due));
+    },
+  );
+
+  test(
+    'a local edit during a pending commit is preserved and uploaded',
+    () async {
+      await _insertDeck(db, updatedAt: created);
+      final gate = Completer<void>();
+      var paused = false;
+      final blocked = SyncService(
+        database: db,
+        firestore: firestore,
+        auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid)),
+        connectivity: ConnectivityService(
+          connectivity: connectivity,
+          internetProbe: () async => true,
+        ),
+        requestExecutor: <T>(request, timeout) async {
+          if (!paused) {
+            paused = true;
+            await gate.future;
+          }
+          return request().timeout(timeout);
+        },
+      );
+
+      final running = blocked.syncNow();
+      await Future<void>.delayed(Duration.zero);
+      await (db.update(db.decks)..where((d) => d.id.equals('deck-1'))).write(
+        DecksCompanion(
+          name: const Value('edited while syncing'),
+          updatedAt: Value(later),
+          dirty: const Value(true),
+        ),
+      );
+      gate.complete();
+      await running;
+
+      final deck = await db.select(db.decks).getSingle();
+      expect(deck.name, 'edited while syncing');
+      expect(deck.dirty, isFalse);
+      final remote = (await firestore.doc('users/$uid/decks/deck-1').get())
+          .data()!;
+      expect(remote['name'], 'edited while syncing');
+    },
+  );
+
+  test(
+    'an auth change during sync never writes data under the next account',
+    () async {
+      await _insertDeck(db, updatedAt: created);
+      final auth = MockFirebaseAuth(
+        signedIn: true,
+        mockUser: MockUser(uid: uid),
+      );
+      final gate = Completer<void>();
+      final changing = SyncService(
+        database: db,
+        firestore: firestore,
+        auth: auth,
+        connectivity: ConnectivityService(
+          connectivity: connectivity,
+          internetProbe: () async => true,
+        ),
+        requestExecutor: <T>(request, timeout) async {
           await gate.future;
-        }
-        return request().timeout(timeout);
-      },
-    );
+          return request().timeout(timeout);
+        },
+      );
+      final running = changing.syncNow();
+      await Future<void>.delayed(Duration.zero);
+      await auth.signOut();
+      gate.complete();
+      await running;
 
-    final running = blocked.syncNow();
-    await Future<void>.delayed(Duration.zero);
-    await (db.update(db.decks)..where((d) => d.id.equals('deck-1'))).write(
-      DecksCompanion(
-        name: const Value('edited while syncing'),
-        updatedAt: Value(later),
-        dirty: const Value(true),
-      ),
-    );
-    gate.complete();
-    await running;
-
-    final deck = await db.select(db.decks).getSingle();
-    expect(deck.name, 'edited while syncing');
-    expect(deck.dirty, isTrue);
-  });
+      expect(changing.status, SyncStatus.error);
+      expect(await changing.pendingCount(), 1);
+      expect(
+        (await firestore.collection('users/user-b/decks').get()).docs,
+        isEmpty,
+      );
+    },
+  );
 
   test('overlapping syncNow calls share one operation', () async {
     final gate = Completer<void>();

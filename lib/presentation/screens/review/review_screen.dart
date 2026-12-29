@@ -11,6 +11,7 @@ import '../../../data/repositories/review_repository.dart';
 import '../../../data/srs/srs_scheduler.dart';
 import '../../state/review/review_session_cubit.dart';
 import '../../state/review/review_session_state.dart';
+import '../../state/sync/sync_cubit.dart';
 import '../../widgets/flip_card.dart';
 import 'mode_picker.dart';
 import 'modes/choice_view.dart';
@@ -59,8 +60,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   _cubit.start(mode: mode, mixed: mixed);
                 },
               )
-            : BlocBuilder<ReviewSessionCubit, ReviewSessionState>(
+            : BlocConsumer<ReviewSessionCubit, ReviewSessionState>(
                 bloc: _cubit,
+                listenWhen: (previous, current) =>
+                    previous.status != ReviewStatus.finished &&
+                    current.status == ReviewStatus.finished,
+                listener: (context, _) =>
+                    context.read<SyncCubit>().onReviewCompleted(),
                 builder: (context, st) => switch (st.status) {
                   ReviewStatus.loading => const LinearProgressIndicator(),
                   ReviewStatus.empty => _Empty(onDone: _leave),

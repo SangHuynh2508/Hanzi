@@ -16,6 +16,9 @@ class AuthRepository {
 
   final FirebaseAuth _auth;
 
+  /// Exposed for the app's uid-scoped Firestore service construction.
+  FirebaseAuth get firebaseAuth => _auth;
+
   Stream<String?> watchUid() async* {
     yield _auth.currentUser?.uid;
     yield* _auth.authStateChanges().map((user) => user?.uid).distinct();

@@ -1,7 +1,10 @@
 import 'dart:ui';
+import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,14 +18,17 @@ import 'data/repositories/deck_repository.dart';
 import 'data/repositories/dictionary_repository.dart';
 import 'data/repositories/review_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/repositories/sync_repository.dart';
 import 'data/repositories/stats_repository.dart';
 import 'data/services/notification_service.dart';
 import 'data/services/connectivity_service.dart';
 import 'data/services/tts_service.dart';
 import 'data/srs/srs_scheduler.dart';
+import 'data/remote/sync_service.dart';
 import 'presentation/screens/splash/splash_screen.dart';
 import 'presentation/state/auth/auth_cubit.dart';
 import 'presentation/state/settings/settings_cubit.dart';
+import 'presentation/state/sync/sync_cubit.dart';
 
 class HanziApp extends StatefulWidget {
   const HanziApp({
@@ -30,19 +36,21 @@ class HanziApp extends StatefulWidget {
     this.openDictionary = DictionaryDatabase.openFromAssets,
     this.openAppDatabase = AppDatabase.open,
     this.authRepository,
+    this.syncService,
     this.initialLocation,
   });
 
   final DictionaryOpener openDictionary;
   final AppDatabase Function() openAppDatabase;
   final AuthRepository? authRepository;
+  final SyncService? syncService;
   final String? initialLocation;
 
   @override
   State<HanziApp> createState() => _HanziAppState();
 }
 
-class _HanziAppState extends State<HanziApp> {
+class _HanziAppState extends State<HanziApp> with WidgetsBindingObserver {
   late final AuthRepository _authRepository =
       widget.authRepository ?? AuthRepository(FirebaseAuth.instance);
   late final AuthCubit _authCubit = AuthCubit(_authRepository);
@@ -61,10 +69,12 @@ class _HanziAppState extends State<HanziApp> {
   double _progress = 0;
   bool _dictionaryFailed = false;
   DictionaryDatabase? _dictionary;
+  SyncCubit? _syncCubit;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _previousOnError = _platform.onError;
     _platform.onError = _onUncaughtError;
     _openDictionary();
@@ -72,11 +82,19 @@ class _HanziAppState extends State<HanziApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _platform.onError = _previousOnError;
     _router.dispose();
     _authRouterRefresh.dispose();
     _authCubit.close();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncCubit?.onResume() ?? Future<void>.value());
+    }
   }
 
   /// Database errors no cubit handles end up here, from any screen.
@@ -164,6 +182,31 @@ class _HanziAppState extends State<HanziApp> {
       child: MultiBlocProvider(
         providers: [
           BlocProvider.value(value: _authCubit),
+          BlocProvider(
+            create: (c) {
+              final service =
+                  widget.syncService ??
+                  (Firebase.apps.isEmpty
+                      ? null
+                      : SyncService(
+                          database: _appDb,
+                          firestore: FirebaseFirestore.instance,
+                          auth: _authRepository.firebaseAuth,
+                          connectivity: c.read<ConnectivityService>(),
+                          scheduler: c.read<SrsScheduler>(),
+                        ));
+              final repository = service == null
+                  ? null
+                  : SyncRepository(service: service, database: _appDb);
+              final cubit = SyncCubit(
+                repository: repository,
+                authRepository: _authRepository,
+                connectivity: c.read<ConnectivityService>(),
+              );
+              _syncCubit = cubit;
+              return cubit;
+            },
+          ),
           BlocProvider(
             create: (c) => SettingsCubit(
               c.read<SettingsRepository>(),

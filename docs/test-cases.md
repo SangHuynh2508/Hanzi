@@ -30,7 +30,13 @@ Chưa ghi nhận các phép thử Console này là đã chạy.
 
 ### Kiểm thử tự động
 
-Các ca cubit, trigger, replay và đăng xuất sẽ được ghi tại đây sau khi triển khai D6.
+- SyncCubit kích hoạt đồng bộ lúc khởi động, resume, mạng trở lại, hoàn tất ôn và thao tác thủ công; các yêu cầu không chạy chồng.
+- Trạng thái đồng bộ được ánh xạ ra nhãn tiếng Việt; Trang chủ hiển thị trạng thái và Cài đặt có nút đồng bộ thủ công.
+- Log ôn mới kéo về được replay theo lịch sử của thẻ, không nhân đôi log; cập nhật lịch thẻ replay được đẩy lại.
+- Đăng xuất: đồng bộ trước khi hiện xác nhận khi online; Huỷ giữ nguyên dữ liệu; xác nhận bỏ dữ liệu pending chỉ xoá dữ liệu người dùng cục bộ, không xoá Firestore.
+- Đổi tài khoản dọn dữ liệu người dùng cục bộ trước khi đồng bộ tài khoản mới; listener được đóng cùng cubit.
+
+`flutter analyze` và toàn bộ `flutter test` đều đạt. Kiểm thử này dùng DB in-memory và Fake Firestore; chưa chứng minh quyền truy cập với Firebase project thật.
 
 ### Hai thiết bị Android – còn chờ thực hiện
 

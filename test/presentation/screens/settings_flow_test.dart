@@ -53,6 +53,14 @@ void main() {
     expect(find.text('9'), findsOneWidget);
   });
 
+  testAppWidgets('sync action and status are shown in settings', (
+    tester,
+  ) async {
+    await openSettings(tester);
+    expect(find.text('Đồng bộ ngay'), findsOneWidget);
+    expect(find.text('Sẵn sàng'), findsOneWidget);
+  });
+
   testAppWidgets('reminder: pick a time, then turn it off', (tester) async {
     await openSettings(tester);
     await tester.tap(find.byType(Switch));

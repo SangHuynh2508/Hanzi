@@ -16,6 +16,7 @@ void main() {
   testAppWidgets('opens on Trang chủ and switches tabs', (tester) async {
     await pumpAt(tester, const Size(411, 891));
     expect(find.widgetWithText(AppBar, 'Hanzi'), findsOneWidget);
+    expect(find.byTooltip('Sẵn sàng'), findsOneWidget);
 
     await tester.tap(find.text('Bộ từ'));
     await tester.pumpAndSettle();

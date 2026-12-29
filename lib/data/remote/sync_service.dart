@@ -5,10 +5,13 @@ import 'package:drift/drift.dart' hide Query;
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../core/utils/clock.dart';
+import '../models/sync_status.dart';
 import '../db/app_database.dart';
 import '../services/connectivity_service.dart';
+import '../srs/replay.dart';
+import '../srs/srs_scheduler.dart';
 
-enum SyncStatus { idle, syncing, ok, offline, error }
+export '../models/sync_status.dart' show SyncStatus;
 
 typedef FirestoreRequestExecutor = Future<T> Function<T>(
   Future<T> Function() request,
@@ -27,8 +30,10 @@ class SyncService {
     required this.auth,
     required this.connectivity,
     this.clock = const Clock(),
+    SrsScheduler? scheduler,
     FirestoreRequestExecutor? requestExecutor,
-  }) : _requestExecutor = requestExecutor ?? _executeRequest;
+  }) : _scheduler = scheduler ?? SrsScheduler(desiredRetention: 0.9),
+       _requestExecutor = requestExecutor ?? _executeRequest;
 
   static const requestTimeout = Duration(seconds: 10);
   static const _maxBatchOperations = 500;
@@ -38,6 +43,7 @@ class SyncService {
   final FirebaseAuth auth;
   final ConnectivityService connectivity;
   final Clock clock;
+  final SrsScheduler _scheduler;
   final FirestoreRequestExecutor _requestExecutor;
   final StreamController<SyncStatus> _statuses =
       StreamController<SyncStatus>.broadcast();
@@ -92,6 +98,12 @@ class SyncService {
     });
   }
 
+  /// Waits for an active run without starting another one. Used before the
+  /// local database is cleared or ownership moves to another account.
+  Future<void> waitUntilIdle() async {
+    await _running;
+  }
+
   Future<void> _sync() async {
     final uid = auth.currentUser?.uid;
     if (uid == null) {
@@ -107,6 +119,13 @@ class SyncService {
       await _push(uid);
       _ensureSameUser(uid);
       await _pull(uid);
+      // Pull can create a dirty replayed Card state, or a user can edit a row
+      // while the first push is in flight. Give those newer local snapshots a
+      // chance to reach Firestore in the same trigger.
+      if (await pendingCount() > 0) {
+        _ensureSameUser(uid);
+        await _push(uid);
+      }
       _ensureSameUser(uid);
       _setStatus(SyncStatus.ok);
     } on TimeoutException {
@@ -195,17 +214,18 @@ class SyncService {
       database.settings,
     )..where((row) => row.dirty.equals(true))).get();
     for (final row in settingRows) {
+      final updatedAt = row.updatedAt ?? clock.nowUtc();
       writes.add(
         _PendingWrite(
           collection: 'meta',
           id: 'settings',
-          updatedAt: row.updatedAt,
+          updatedAt: updatedAt,
           data: {
             'desiredRetention': row.desiredRetention,
             'newPerDay': row.newPerDay,
             'reminderMinutes': row.reminderMinutes,
             'themeMode': row.themeMode,
-            'updatedAt': row.updatedAt ?? clock.nowUtc(),
+            'updatedAt': updatedAt,
           },
         ),
       );
@@ -215,8 +235,9 @@ class SyncService {
         ? const <String, DateTime>{}
         : await _readRemoteVersions(uid, writes);
     final acceptedWrites = writes.where((write) {
+      if (write.collection == 'reviewLogs') return true;
       final localUpdatedAt = write.updatedAt;
-      if (localUpdatedAt == null) return true; // append-only review log
+      if (localUpdatedAt == null) return false;
       final remoteUpdatedAt = remoteVersions['${write.collection}/${write.id}'];
       return remoteUpdatedAt == null ||
           !remoteUpdatedAt.isAfter(localUpdatedAt);
@@ -312,10 +333,16 @@ class SyncService {
             await (database.update(database.settings)..where(
                   (row) =>
                       row.id.equals(1) &
-                      row.updatedAt.equals(updatedAt) &
+                      (row.updatedAt.equals(updatedAt) |
+                          row.updatedAt.isNull()) &
                       row.dirty.equals(true),
                 ))
-                .write(const SettingsCompanion(dirty: Value(false)));
+                .write(
+                  SettingsCompanion(
+                    updatedAt: Value(updatedAt),
+                    dirty: const Value(false),
+                  ),
+                );
         }
       }
     });
@@ -359,9 +386,15 @@ class SyncService {
         _ensureSameUser(uid);
         await _pullCard(document.id, document.data());
       }
+      final changedCardIds = <String>{};
       for (final document in logs.docs) {
         _ensureSameUser(uid);
-        await _pullLog(document.id, document.data());
+        final cardId = await _pullLog(document.id, document.data());
+        if (cardId != null) changedCardIds.add(cardId);
+      }
+      for (final cardId in changedCardIds) {
+        _ensureSameUser(uid);
+        await _replayCard(cardId);
       }
       final data = settings.data();
       if (settings.exists && data != null) {
@@ -466,13 +499,13 @@ class SyncService {
         );
   }
 
-  Future<void> _pullLog(String id, Map<String, dynamic> data) async {
+  Future<String?> _pullLog(String id, Map<String, dynamic> data) async {
     final exists = await (database.select(
       database.reviewLogs,
     )..where((row) => row.id.equals(id))).getSingleOrNull();
-    if (exists != null) return;
+    if (exists != null) return null;
     final reviewedAt = _date(data['reviewedAt']);
-    if (reviewedAt == null) return;
+    if (reviewedAt == null) return null;
     await database
         .into(database.reviewLogs)
         .insert(
@@ -488,6 +521,43 @@ class SyncService {
           ),
           mode: InsertMode.insertOrIgnore,
         );
+    return _string(data['cardId']);
+  }
+
+  Future<void> _replayCard(String cardId) async {
+    final card = await (database.select(
+      database.cards,
+    )..where((row) => row.id.equals(cardId))).getSingleOrNull();
+    if (card == null) return;
+    final logs = await (database.select(
+      database.reviewLogs,
+    )..where((row) => row.cardId.equals(cardId))).get();
+    final entries = [
+      for (final log in logs)
+        (rating: log.rating, reviewedAt: log.reviewedAt.toUtc()),
+    ];
+    if (entries.isEmpty) return;
+    final srs = replayLogs(_scheduler, card.createdAt.toUtc(), entries);
+    final latestReview = entries
+        .map((entry) => entry.reviewedAt)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
+    final updatedAt = card.updatedAt.isAfter(latestReview)
+        ? card.updatedAt
+        : latestReview;
+    await (database.update(
+      database.cards,
+    )..where((row) => row.id.equals(cardId))).write(
+      CardsCompanion(
+        srsState: Value(srs.state),
+        srsStep: Value(srs.step),
+        stability: Value(srs.stability),
+        difficulty: Value(srs.difficulty),
+        due: Value(srs.due.toUtc()),
+        lastReview: Value(srs.lastReview?.toUtc()),
+        updatedAt: Value(updatedAt.toUtc()),
+        dirty: const Value(true),
+      ),
+    );
   }
 
   Future<void> _pullSettings(Map<String, dynamic> data) async {
