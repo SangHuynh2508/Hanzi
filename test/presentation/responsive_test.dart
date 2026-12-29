@@ -4,12 +4,14 @@ import 'package:doanmonhoc_hanzi/data/db/dictionary_database.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/card_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/deck_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/dictionary_repository.dart';
+import 'package:doanmonhoc_hanzi/data/repositories/auth_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/review_repository.dart';
 import 'package:doanmonhoc_hanzi/data/srs/srs_scheduler.dart';
 import 'package:doanmonhoc_hanzi/presentation/screens/review/modes/choice_view.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fixed_clock.dart';
@@ -77,7 +79,38 @@ void main() {
       ).answer(id, 3, ReviewMode.flip, Duration.zero);
     });
     await tester.pumpWidget(
-      HanziApp(openDictionary: (_) async => dict, openAppDatabase: () => db),
+      HanziApp(
+        openDictionary: (_) async => dict,
+        openAppDatabase: () => db,
+        authRepository: AuthRepository(
+          MockFirebaseAuth(
+            signedIn: true,
+            mockUser: MockUser(uid: 'test-user', email: 'ly@example.com'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openAuth(
+    WidgetTester tester,
+    Size size,
+    Brightness brightness,
+    String route,
+  ) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      HanziApp(
+        openDictionary: (_) async => dict,
+        openAppDatabase: () => AppDatabase(NativeDatabase.memory()),
+        authRepository: AuthRepository(MockFirebaseAuth()),
+        initialLocation: route,
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -168,6 +201,24 @@ void main() {
         fits(tester, 'Gõ pinyin, có bàn phím');
         await tester.enterText(find.byType(EditableText), 'sai');
         await tap(tester, find.text('Kiểm tra'), 'Gõ pinyin, đã chấm');
+      });
+
+      testAppWidgets('Đăng nhập responsive, $on', (tester) async {
+        await openAuth(tester, size, b, '/login');
+        expect(find.byKey(const Key('login-email')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testAppWidgets('Đăng ký responsive, $on', (tester) async {
+        await openAuth(tester, size, b, '/register');
+        expect(find.text('Tạo tài khoản'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testAppWidgets('Quên mật khẩu responsive, $on', (tester) async {
+        await openAuth(tester, size, b, '/forgot-password');
+        expect(find.text('Đặt lại mật khẩu'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       });
     }
   }

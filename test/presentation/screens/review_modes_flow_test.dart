@@ -5,11 +5,13 @@ import 'package:doanmonhoc_hanzi/data/repositories/card_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/deck_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/dictionary_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/review_repository.dart';
+import 'package:doanmonhoc_hanzi/data/repositories/auth_repository.dart';
 import 'package:doanmonhoc_hanzi/data/srs/srs_scheduler.dart';
 import 'package:drift/native.dart';
 import 'package:doanmonhoc_hanzi/presentation/screens/review/modes/choice_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fixed_clock.dart';
@@ -49,6 +51,12 @@ void main() {
     return HanziApp(
       openDictionary: (_) async => dict,
       openAppDatabase: () => db,
+      authRepository: AuthRepository(
+        MockFirebaseAuth(
+          signedIn: true,
+          mockUser: MockUser(uid: 'test-user', email: 'ly@example.com'),
+        ),
+      ),
     );
   }
 

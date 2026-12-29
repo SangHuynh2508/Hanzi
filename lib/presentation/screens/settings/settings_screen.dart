@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../data/repositories/settings_repository.dart';
+import '../../state/auth/auth_cubit.dart';
 import '../../state/settings/settings_cubit.dart';
 
 // D3 thêm "Đăng xuất", D6 thêm "Đồng bộ ngay" vào cuối danh sách này.
@@ -47,6 +48,13 @@ class SettingsScreen extends StatelessWidget {
               onSelectionChanged: (v) => cubit.setTheme(v.single),
             ),
             const SizedBox(height: 24),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.logout),
+              title: const Text('Đăng xuất'),
+              onTap: () => context.read<AuthCubit>().signOut(),
+            ),
             const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,

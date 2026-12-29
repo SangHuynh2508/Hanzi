@@ -1,11 +1,13 @@
 import 'dart:ui';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'data/repositories/auth_repository.dart';
 import 'data/db/app_database.dart';
 import 'data/db/dictionary_database.dart';
 import 'data/repositories/card_repository.dart';
@@ -18,6 +20,7 @@ import 'data/services/notification_service.dart';
 import 'data/services/tts_service.dart';
 import 'data/srs/srs_scheduler.dart';
 import 'presentation/screens/splash/splash_screen.dart';
+import 'presentation/state/auth/auth_cubit.dart';
 import 'presentation/state/settings/settings_cubit.dart';
 
 class HanziApp extends StatefulWidget {
@@ -25,17 +28,31 @@ class HanziApp extends StatefulWidget {
     super.key,
     this.openDictionary = DictionaryDatabase.openFromAssets,
     this.openAppDatabase = AppDatabase.open,
+    this.authRepository,
+    this.initialLocation,
   });
 
   final DictionaryOpener openDictionary;
   final AppDatabase Function() openAppDatabase;
+  final AuthRepository? authRepository;
+  final String? initialLocation;
 
   @override
   State<HanziApp> createState() => _HanziAppState();
 }
 
 class _HanziAppState extends State<HanziApp> {
-  final GoRouter _router = buildRouter();
+  late final AuthRepository _authRepository =
+      widget.authRepository ?? AuthRepository(FirebaseAuth.instance);
+  late final AuthCubit _authCubit = AuthCubit(_authRepository);
+  late final AuthRouterRefresh _authRouterRefresh = AuthRouterRefresh(
+    _authCubit.stream,
+  );
+  late final GoRouter _router = buildRouter(
+    _authCubit,
+    refreshListenable: _authRouterRefresh,
+    initialLocation: widget.initialLocation,
+  );
   late final AppDatabase _appDb = widget.openAppDatabase();
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   final _platform = PlatformDispatcher.instance;
@@ -55,6 +72,9 @@ class _HanziAppState extends State<HanziApp> {
   @override
   void dispose() {
     _platform.onError = _previousOnError;
+    _router.dispose();
+    _authRouterRefresh.dispose();
+    _authCubit.close();
     super.dispose();
   }
 
@@ -106,6 +126,7 @@ class _HanziAppState extends State<HanziApp> {
     }
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider.value(value: _authRepository),
         RepositoryProvider(create: (_) => DictionaryRepository(_dictionary!)),
         RepositoryProvider(create: (_) => TtsService()),
         // SettingsCubit below keeps its retention up to date.
@@ -134,11 +155,16 @@ class _HanziAppState extends State<HanziApp> {
           ),
         ),
       ],
-      child: BlocProvider(
-        create: (c) => SettingsCubit(
-          c.read<SettingsRepository>(),
-          c.read<NotificationService>(),
-        ),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: _authCubit),
+          BlocProvider(
+            create: (c) => SettingsCubit(
+              c.read<SettingsRepository>(),
+              c.read<NotificationService>(),
+            ),
+          ),
+        ],
         child: BlocConsumer<SettingsCubit, AppSettings>(
           listenWhen: (a, b) => a.desiredRetention != b.desiredRetention,
           listener: (c, s) =>
