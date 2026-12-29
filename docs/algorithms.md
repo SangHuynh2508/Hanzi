@@ -37,6 +37,42 @@ I = round(S / F · (r^(−1/w20) − 1)), tối thiểu 1 ngày. Với r = 0.9 t
 
 **Phát hiện khi viết test** (dùng cho nghiên cứu 9.3): mức tăng S kỳ vọng `R·S'(Good) + (1−R)·S'(Again) − S` **không âm** ngay cả khi R rất thấp, vì S'(Good) sau một khoảng nghỉ dài rất lớn. Chiến lược "mức tăng S lớn nhất" vì vậy có xu hướng ưu tiên thẻ quá hạn lâu; cần xem kỹ trong mô phỏng.
 
+## Mô phỏng dồn bài (leader)
+
+**Câu hỏi**: nghỉ N ngày rồi quay lại, thẻ đến hạn nhiều hơn K lượt/ngày thì ôn thẻ nào trước? Code: `research/sim/`.
+
+**Ba cách xếp** (`strategies.py`, hoà nhau thì thẻ có hạn sớm hơn trước, rồi tới id nhỏ hơn)
+- Theo hạn: `due` tăng dần (app đang dùng).
+- R thấp nhất: R tăng dần.
+- Tăng S nhiều nhất: `R·S'(Good) + (1−R)·S'(Again) − S` giảm dần.
+
+**Người học ảo** (`learner.py`): trí nhớ thật theo FSRS-6, mỗi tham số = mặc định × e^N(0; 0,1), kẹp trong giới hạn của py-fsrs. App vẫn xếp lịch bằng tham số mặc định nên chỉ ước lượng được R và S. Mỗi thẻ có dãy ngẫu nhiên riêng, nên cùng seed thì ba cách xếp gặp cùng "vận may" và so được từng cặp.
+
+**Kịch bản**: 90 ngày, 1000 thẻ, 10 từ mới/ngày, nghỉ từ ngày 30; N ∈ {7, 14, 30}, K ∈ {50, 100}, 20 seed. Thẻ mới chấm Good; thẻ cũ nhớ thì Good, quên thì Again.
+
+**Kết quả** (`research/figures/backlog_summary.csv`): số từ còn nhớ ở ngày 90, chênh so với theo hạn, ± khoảng tin cậy 95%.
+
+| Nghỉ | Lượt/ngày | Theo hạn | R thấp nhất | Tăng S nhiều nhất |
+|---|---|---|---|---|
+| 7 | 50 | 725,8 | +6,4 ± 1,7 | -1,2 ± 1,8 |
+| 7 | 100 | 778,1 | -0,1 ± 0,0 | +0,1 ± 0,7 |
+| 14 | 50 | 642,0 | +1,0 ± 1,7 | -0,2 ± 2,1 |
+| 14 | 100 | 703,8 | -0,3 ± 0,1 | +0,4 ± 0,1 |
+| 30 | 50 | 508,5 | +0,0 ± 0,7 | +1,2 ± 1,4 |
+| 30 | 100 | 541,8 | -0,1 ± 0,1 | -0,3 ± 0,1 |
+
+- Ba cách gần như hoà: chênh lệch lớn nhất chưa tới 1% tổng số từ. Số ngày hết dồn bài cũng chênh không quá 0,2 ngày.
+- Chỗ khác biệt rõ nhất là nghỉ 7 ngày, 50 lượt/ngày: R thấp nhất hơn vài từ. Phần hơn này gần bằng số từ mới học thêm được (cột `learned`), không phải do nhớ từ cũ tốt hơn.
+- Vài chênh lệch ở K = 100 có khoảng tin cậy không chứa 0 nhưng chỉ dưới nửa từ, không có ý nghĩa thực tế.
+- Nghỉ bao lâu và học bao nhiêu lượt mỗi ngày ảnh hưởng lớn hơn nhiều so với cách xếp.
+
+**Giới hạn**: một phiên mỗi ngày nên bước học 1 và 10 phút dồn sang hôm sau; không có Hard/Easy; dồn bài chỉ vài trăm thẻ; trí nhớ thật vẫn cùng dạng công thức với bộ lập lịch.
+
+**Chạy lại**
+- `research/.venv/Scripts/python -m pip install -r research/requirements.txt`
+- `research/.venv/Scripts/python -m unittest discover -s research/tests`
+- `research/.venv/Scripts/python research/sim/simulate.py` (ghi lại CSV và hình trong `research/figures/`)
+
 ## SM-2 (C)
 
 ## HLR (C)

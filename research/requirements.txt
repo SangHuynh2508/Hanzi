@@ -1,1 +1,2 @@
 fsrs @ git+https://github.com/open-spaced-repetition/py-fsrs@6fd0857
+matplotlib==3.11.2
