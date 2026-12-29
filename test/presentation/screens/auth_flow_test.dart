@@ -115,7 +115,10 @@ void main() {
 
     await tester.tap(find.byTooltip('Cài đặt'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Đăng xuất'));
+    final logoutButton = find.text('Đăng xuất');
+    await tester.ensureVisible(logoutButton);
+    await tester.pumpAndSettle();
+    await tester.tap(logoutButton);
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);
