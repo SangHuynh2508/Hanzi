@@ -14,7 +14,7 @@
 
 **Mới vào nhóm / bắt đầu task đầu tiên:** đọc [`docs/BAT_DAU.md`](../../BAT_DAU.md) trước.
 
-## Trạng thái (cập nhật 28/12/2026)
+## Trạng thái (cập nhật 29/12/2026)
 
 | Task | Trạng thái | Commit |
 |---|---|---|
@@ -31,8 +31,8 @@
 | L10 Thống kê | Xong | PR 10 |
 | L11 Animation, 3 cỡ màn hình | Xong | nhánh `feature/app-l11-polish` |
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
-| L13 Xếp thẻ khi dồn bài, replay | Xong | nhánh `feature/srs-l13-backlog-replay` |
-| L14 | Chưa làm | |
+| L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
+| L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
 | D1–D7 (Ly), C1–C7 (Nhi) | D1, D2 Xong (D2 build lại khi có CSV của C2); D3–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
@@ -113,6 +113,11 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - App dùng `QueueStrategy.lowestR` khi số thẻ đến hạn > `kDailyLimit` (200), còn lại là `byDue`; `ReviewQueueBuilder.build` tự xét điều kiện này. Leader chốt trước C6 vì ba cách gần như hoà. C6 kết luận khác thì đổi một chỗ trong `ReviewRepository.todayQueue`.
 - Cả ba cách đã port và so với Python qua `test/fixtures/strategy_vectors.json`. Sửa `strategies.py` thì chạy lại `research/export_strategy_vectors.py`.
 - `replayLogs` (cho D6): log đưa vào theo thứ tự nào cũng được, không sửa danh sách gốc; trùng giờ thì xét rating nhỏ trước. Mọi `reviewedAt` phải là UTC. Kết quả theo mức ghi nhớ đang cài, nên hai máy cài khác nhau thì `due` khác nhau.
+
+**Lỗi, README (L14)**
+- Lỗi bất đồng bộ không ai bắt (gồm mọi lỗi DB) tự hiện SnackBar "Có lỗi, thao tác vừa rồi chưa xong" nhờ `PlatformDispatcher.onError` trong `lib/app.dart`. Cubit chỉ cần `catch` khi muốn báo khác; D3 và D5 phải tự bắt lỗi mạng để không hiện câu này.
+- Test muốn chạm tới handler thì dùng `PlatformDispatcher.instance`, không dùng `tester.binding.platformDispatcher` (chỗ gán `onError` ở đó không có tác dụng).
+- Ai xong D3–D6 thì sửa dòng tương ứng trong bảng yêu cầu của `README.md` trong cùng PR.
 
 **Test**
 - Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`, `settings`, `stats`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
