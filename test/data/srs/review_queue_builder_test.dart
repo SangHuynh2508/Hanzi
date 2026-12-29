@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:doanmonhoc_hanzi/data/repositories/card_repository.dart';
 import 'package:doanmonhoc_hanzi/data/srs/review_queue_builder.dart';
 import 'package:doanmonhoc_hanzi/data/srs/srs_scheduler.dart';
@@ -41,12 +44,13 @@ void main() {
     List<CardItem> fresh = const [],
     int dailyLimit = 200,
     int newLimit = 10,
+    QueueStrategy strategy = QueueStrategy.byDue,
   }) => ReviewQueueBuilder.build(
     due: due,
     fresh: fresh,
     dailyLimit: dailyLimit,
     newLimit: newLimit,
-    strategy: QueueStrategy.byDue,
+    strategy: strategy,
     nowUtc: now,
     scheduler: scheduler,
   );
@@ -57,6 +61,11 @@ void main() {
       '3d',
       'yesterday',
     ]);
+  });
+
+  test('cards due at the same time keep the order given', () {
+    final same = [for (final id in 'zebra'.split('')) card(id, due: now)];
+    expect(ids(build(due: same)), 'zebra'.split(''));
   });
 
   test('cuts the queue at dailyLimit', () {
@@ -76,5 +85,92 @@ void main() {
       'new1',
     ]);
     expect(build(fresh: fresh, newLimit: 0), isEmpty);
+  });
+
+  // Due yesterday but short-lived: far more likely forgotten than `tenDays`,
+  // which byDue would pick first.
+  final fading = CardItem(
+    id: 'fading',
+    deckId: 'd',
+    hanzi: '',
+    pinyin: '',
+    hanViet: '',
+    meaning: '',
+    example: '',
+    dictEntryId: null,
+    srs: SrsState(
+      state: 2,
+      step: null,
+      stability: 0.1,
+      difficulty: 5,
+      due: now.subtract(const Duration(days: 1)),
+      lastReview: now.subtract(const Duration(days: 14)),
+    ),
+  );
+
+  test('the backlog strategy applies only above dailyLimit', () {
+    List<String> order(int limit) => ids(
+      build(
+        due: [tenDays, fading, threeDays],
+        dailyLimit: limit,
+        strategy: QueueStrategy.lowestR,
+      ),
+    );
+    expect(order(3), ['10d', '3d', 'fading']);
+    expect(order(2), ['fading', '10d']);
+  });
+
+  group('same order as research/sim/strategies.py', () {
+    final data = jsonDecode(
+      File('test/fixtures/strategy_vectors.json').readAsStringSync(),
+    );
+    final at = DateTime.parse(data['now'] as String);
+    final cards = [
+      // Python breaks ties by id, the app by the order given.
+      for (final c in [
+        ...data['cards'] as List,
+      ]..sort((a, b) => (a['id'] as int).compareTo(b['id'] as int)))
+        CardItem(
+          id: '${c['id']}',
+          deckId: 'd',
+          hanzi: '',
+          pinyin: '',
+          hanViet: '',
+          meaning: '',
+          example: '',
+          dictEntryId: null,
+          srs: SrsState(
+            state: c['state'] as int,
+            step: c['step'] as int?,
+            stability: (c['stability'] as num).toDouble(),
+            difficulty: (c['difficulty'] as num).toDouble(),
+            due: DateTime.parse(c['due'] as String),
+            lastReview: DateTime.parse(c['last_review'] as String),
+          ),
+        ),
+    ];
+
+    for (final (name, strategy) in [
+      ('due', QueueStrategy.byDue),
+      ('lowest_r', QueueStrategy.lowestR),
+      ('max_gain', QueueStrategy.maxGain),
+    ]) {
+      test(name, () {
+        final expected = data['orders'][name] as List;
+        // One less than the cards, so there is a backlog.
+        final got = ReviewQueueBuilder.build(
+          due: cards,
+          fresh: const [],
+          dailyLimit: cards.length - 1,
+          newLimit: 0,
+          strategy: strategy,
+          nowUtc: at,
+          scheduler: scheduler,
+        );
+        expect([
+          for (final c in got) int.parse(c.id),
+        ], expected.take(cards.length - 1));
+      });
+    }
   });
 }

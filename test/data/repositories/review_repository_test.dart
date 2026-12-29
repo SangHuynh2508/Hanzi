@@ -1,6 +1,7 @@
 import 'package:doanmonhoc_hanzi/data/db/app_database.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/card_repository.dart';
 import 'package:doanmonhoc_hanzi/data/repositories/review_repository.dart';
+import 'package:doanmonhoc_hanzi/data/srs/replay.dart';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,5 +126,63 @@ void main() {
     await newCard('二');
     await newCard('三');
     expect(await r.reviews.todayCounts(), (due: 1, fresh: 2));
+  });
+
+  test('replaying the stored logs gives the stored card state', () async {
+    final id = await newCard('学');
+    for (final (rating, days) in [(3, 0), (3, 1), (1, 6), (3, 0), (4, 20)]) {
+      r.clock.now = r.clock.now.add(Duration(days: days, minutes: 11));
+      await r.reviews.answer(id, rating, ReviewMode.flip, Duration.zero);
+    }
+    final card = await r.app.select(r.app.cards).getSingle();
+    final logs = await r.app.select(r.app.reviewLogs).get();
+
+    final s = replayLogs(r.scheduler, card.createdAt, [
+      for (final l in logs) (rating: l.rating, reviewedAt: l.reviewedAt),
+    ]);
+    expect(
+      [s.state, s.step, s.stability, s.difficulty, s.due, s.lastReview],
+      [
+        card.srsState,
+        card.srsStep,
+        card.stability,
+        card.difficulty,
+        card.due,
+        card.lastReview,
+      ],
+    );
+  });
+
+  test('a backlog above the daily limit puts the lowest R first', () async {
+    final now = r.clock.now;
+    Future<void> insert(String id, double stability, int overdue) => r.app
+        .into(r.app.cards)
+        .insert(
+          CardsCompanion.insert(
+            id: id,
+            deckId: deck,
+            hanzi: id,
+            pinyin: '',
+            hanViet: '',
+            meaning: '',
+            srsState: 2,
+            stability: Value(stability),
+            difficulty: const Value(5),
+            due: now.subtract(Duration(days: overdue)),
+            lastReview: Value(now.subtract(const Duration(days: 20))),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await insert('fading', 0.5, 1);
+    for (var i = 1; i < kDailyLimit; i++) {
+      await insert('c$i', 15, 5);
+    }
+    expect((await queue()).last, 'fading', reason: 'at the limit: by due');
+
+    await insert('extra', 15, 5);
+    final q = await queue();
+    expect(q.first, 'fading');
+    expect(q, hasLength(kDailyLimit));
   });
 }
