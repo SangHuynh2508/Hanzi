@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5–D7, C1–C7 chưa làm. D3: APK debug chờ NDK local được sửa. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5 code/test tự động xong, Rules Playground chưa chạy; D6–D7, C1–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: nhánh `feature/sync-firestore` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -692,7 +692,7 @@ docs/algorithms.md  docs/test-cases.md
 - Firestore ném lỗi / quá 10 s (giả lập bằng wrapper chậm) → `dirty` giữ nguyên, status `offline`/`error`.
 - `firestore.rules`: kiểm tra bằng Rules Playground trong Firebase Console: uid A đọc `users/B/...` → bị từ chối (ghi kết quả vào `docs/test-cases.md`).
 
-- [ ] Test → đỏ → cài → xanh → commit `feat(sync): firestore push/pull with last-write-wins`.
+- [x] Test → đỏ → cài → xanh; fake Firestore rules được kiểm thử tự động. Rules Playground thật chưa chạy. Commit `feat(sync): firestore push/pull with last-write-wins`.
 
 ### Task D6: Kích hoạt đồng bộ, replay, đăng xuất an toàn (tuần 6)
 
