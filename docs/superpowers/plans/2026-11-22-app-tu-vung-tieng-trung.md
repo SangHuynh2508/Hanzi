@@ -121,6 +121,7 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 
 **D4 đã xác minh**
 - `flutter_local_notifications` cần receiver và quyền boot để phát lại lịch sau khi khởi động lại; không cần quyền exact alarm vì lịch dùng chế độ inexact.
+- Build D4 yêu cầu compileSdk 37 và core library desugaring theo cấu hình Android của plugin; `targetSdk` và phiên bản NDK của Flutter không đổi.
 - Thêm `flutter_timezone` vì package `timezone` không tự đọc múi giờ thiết bị; `connectivity_plus` chỉ báo transport nên `ConnectivityService` còn kiểm tra DNS để tránh coi Wi-Fi không có Internet là online.
 - Đã chạy tự động test service, cubit, phân tích Dart; chưa xác minh thông báo trên thiết bị Android 13+.
 
