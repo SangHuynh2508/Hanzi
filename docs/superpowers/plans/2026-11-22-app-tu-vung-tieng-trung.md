@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7, C1–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: nhánh `feature/sync-triggers-signout` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: build APK bị chặn vì Gradle hết dung lượng khi tạo transform JNI, chưa đo trên thiết bị; C1–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -716,6 +716,7 @@ docs/algorithms.md  docs/test-cases.md
 ### Task D7: Bản release (tuần 9)
 
 - [ ] `flutter build apk --release`; đo thời gian khởi động lạnh lần đầu (chép từ điển) và lần sau; đo thời gian `search` 10 truy vấn mẫu trên máy thật; ghi số vào README.
+- [ ] Build debug/release chưa tạo APK mới: Gradle báo thiếu dung lượng khi transform thư viện Android; ADB hoạt động nhưng không có thiết bị/emulator kết nối. Hướng dẫn, 10 truy vấn và bảng trống để ghi kết quả thủ công nằm trong README; chưa có số liệu thực tế.
 - [ ] Commit `chore(release): release build notes and performance numbers`.
 
 ---
