@@ -35,6 +35,11 @@ class WordDetailScreen extends StatelessWidget {
             if (state.status == WordDetailStatus.notFound) {
               return const Center(child: Text('Không có từ này'));
             }
+            if (e == null && state.status == WordDetailStatus.failure) {
+              return const Center(
+                child: Text('Không mở được từ này, thử lại sau.'),
+              );
+            }
             if (e == null) {
               return const Center(child: CircularProgressIndicator());
             }

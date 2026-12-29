@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,15 +37,58 @@ class HanziApp extends StatefulWidget {
 class _HanziAppState extends State<HanziApp> {
   final GoRouter _router = buildRouter();
   late final AppDatabase _appDb = widget.openAppDatabase();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  final _platform = PlatformDispatcher.instance;
+  late final ErrorCallback? _previousOnError;
   double _progress = 0;
+  bool _dictionaryFailed = false;
   DictionaryDatabase? _dictionary;
 
   @override
   void initState() {
     super.initState();
-    widget
-        .openDictionary((p) => setState(() => _progress = p))
-        .then((db) => setState(() => _dictionary = db));
+    _previousOnError = _platform.onError;
+    _platform.onError = _onUncaughtError;
+    _openDictionary();
+  }
+
+  @override
+  void dispose() {
+    _platform.onError = _previousOnError;
+    super.dispose();
+  }
+
+  /// Database errors no cubit handles end up here, from any screen.
+  bool _onUncaughtError(Object error, StackTrace stack) {
+    _messenger.currentState
+      ?..removeCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Có lỗi, thao tác vừa rồi chưa xong. Thử lại sau.'),
+        ),
+      );
+    return false; // still printed to the log
+  }
+
+  Future<void> _openDictionary() async {
+    try {
+      final db = await widget.openDictionary(
+        (p) => setState(() => _progress = p),
+      );
+      setState(() => _dictionary = db);
+    } catch (e, stack) {
+      // Usually a full disk while copying on the first launch.
+      debugPrint('Dictionary: $e\n$stack');
+      setState(() => _dictionaryFailed = true);
+    }
+  }
+
+  void _retryDictionary() {
+    setState(() {
+      _progress = 0;
+      _dictionaryFailed = false;
+    });
+    _openDictionary();
   }
 
   @override
@@ -53,7 +98,10 @@ class _HanziAppState extends State<HanziApp> {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        home: SplashScreen(progress: _progress),
+        home: SplashScreen(
+          progress: _progress,
+          onRetry: _dictionaryFailed ? _retryDictionary : null,
+        ),
       );
     }
     return MultiRepositoryProvider(
@@ -98,6 +146,7 @@ class _HanziAppState extends State<HanziApp> {
           buildWhen: (a, b) => a.themeMode != b.themeMode,
           builder: (_, s) => MaterialApp.router(
             title: 'Hanzi',
+            scaffoldMessengerKey: _messenger,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,

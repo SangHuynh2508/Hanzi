@@ -44,4 +44,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Hanzi'), findsOneWidget);
   });
+
+  testAppWidgets('a failed dictionary copy can be retried', (tester) async {
+    final db = DictionaryDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    var tries = 0;
+    await tester.pumpWidget(
+      HanziApp(
+        openAppDatabase: () => AppDatabase(NativeDatabase.memory()),
+        openDictionary: (_) async =>
+            ++tries == 1 ? throw Exception('disk full') : db,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Không mở được từ điển'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Hanzi'), findsOneWidget);
+  });
 }

@@ -4,6 +4,16 @@
 
 Đồ án môn **CMP177 – Lập trình trên thiết bị di động**. Đề xuất: [DE_XUAT_DE_TAI.md](DE_XUAT_DE_TAI.md) · Thiết kế: [docs/superpowers/specs](docs/superpowers/specs) · Quy trình nhóm: [CONTRIBUTING.md](CONTRIBUTING.md) · **Thành viên mới: [docs/BAT_DAU.md](docs/BAT_DAU.md)**
 
+## Ảnh màn hình
+
+| Trang chủ | Chi tiết từ | Lật thẻ |
+|---|---|---|
+| <img src="docs/screenshots/trang-chu.png" width="240" alt="Trang chủ"> | <img src="docs/screenshots/chi-tiet-tu.png" width="240" alt="Chi tiết từ"> | <img src="docs/screenshots/lat-the.png" width="240" alt="Lật thẻ"> |
+
+| Trắc nghiệm | Thống kê | Nền tối |
+|---|---|---|
+| <img src="docs/screenshots/trac-nghiem.png" width="240" alt="Trắc nghiệm"> | <img src="docs/screenshots/thong-ke.png" width="240" alt="Thống kê"> | <img src="docs/screenshots/trang-chu-toi.png" width="240" alt="Nền tối"> |
+
 ## Cài đặt
 
 - Flutter stable 3.50.1, Dart 3.14.0, Android minSdk 23.
@@ -16,19 +26,20 @@
 
 | Yêu cầu | Đáp ứng | Bằng chứng |
 |---|---|---|
-| Flutter/Dart | Toàn bộ app | |
-| Cấu trúc phân lớp | `lib/core`, `lib/data`, `lib/presentation` | |
-| UI đồng bộ, responsive, animation | Theme sáng/tối, NavigationRail ≥600dp, chuyển trang, skeleton, lật thẻ 3D, Hero | |
-| Quản lý trạng thái | Cubit (`flutter_bloc`) | |
-| UI tách khỏi logic | screen → cubit → repository | `test/architecture_test.dart` |
-| API: timeout, mất mạng, cache | Firestore timeout 10s, offline-first, SQLite là cache | |
-| Kiểm thử | Unit, cubit, widget, so khớp FSRS với py-fsrs | |
-| CRUD | Bộ từ, thẻ | |
-| Thống kê/biểu đồ | 4 biểu đồ `fl_chart` | |
-| Đăng nhập/Đăng ký | Firebase Auth | |
-| Thông báo | Local notification nhắc ôn | |
-| Tìm kiếm | FTS5 theo chữ Hán, pinyin, Hán-Việt, nghĩa | |
-| Lưu cục bộ + đám mây | drift (SQLite) + Firestore | |
+| Flutter/Dart | Toàn bộ app | [pubspec.yaml](pubspec.yaml), [app.dart](lib/app.dart) |
+| Cấu trúc phân lớp | `lib/core`, `lib/data`, `lib/presentation` | [lib](lib/), [architecture_test.dart](test/architecture_test.dart) |
+| UI đồng bộ, responsive, animation | Theme sáng/tối, NavigationRail ≥600dp, chuyển trang, skeleton, lật thẻ 3D, Hero | [app_theme.dart](lib/core/theme/app_theme.dart), [responsive_test.dart](test/presentation/responsive_test.dart) (3 cỡ màn × 2 theme), [animations_test.dart](test/presentation/animations_test.dart) |
+| Quản lý trạng thái | Cubit (`flutter_bloc`) | [lib/presentation/state](lib/presentation/state/), [test/presentation/state](test/presentation/state/) |
+| UI tách khỏi logic | screen → cubit → repository | [architecture_test.dart](test/architecture_test.dart) |
+| API: timeout, mất mạng, cache | Firestore timeout 10s, offline-first, SQLite là cache | **Đang làm** (D5, D6). Phần offline đã có: [app_database.dart](lib/data/db/app_database.dart) |
+| Xử lý lỗi | Lỗi đọc/ghi hiện SnackBar, chép từ điển hỏng thì thử lại được | [error_states_test.dart](test/presentation/error_states_test.dart), [splash_test.dart](test/splash_test.dart) |
+| Kiểm thử | Unit, cubit, widget, so khớp FSRS với py-fsrs | [test](test/), [srs_scheduler_test.dart](test/data/srs/srs_scheduler_test.dart), CI: [ci.yml](.github/workflows/ci.yml) |
+| CRUD | Bộ từ, thẻ | [deck_repository.dart](lib/data/repositories/deck_repository.dart), [card_repository.dart](lib/data/repositories/card_repository.dart), [deck_flow_test.dart](test/presentation/screens/deck_flow_test.dart) |
+| Thống kê/biểu đồ | Chuỗi ngày ôn và 3 biểu đồ `fl_chart`: từ theo HSK, dự báo 30 ngày, đường cong lãng quên | [widgets/charts](lib/presentation/widgets/charts/), [stats_screen_test.dart](test/presentation/screens/stats_screen_test.dart) |
+| Đăng nhập/Đăng ký | Firebase Auth | **Chưa làm** (D3) |
+| Thông báo | Local notification nhắc ôn | **Đang làm** (D4). Đã có phần chọn giờ nhắc: [settings_screen.dart](lib/presentation/screens/settings/settings_screen.dart) |
+| Tìm kiếm | FTS5 theo chữ Hán, pinyin, Hán-Việt, nghĩa | [dictionary_repository.dart](lib/data/repositories/dictionary_repository.dart), [dictionary_repository_test.dart](test/data/repositories/dictionary_repository_test.dart) |
+| Lưu cục bộ + đám mây | drift (SQLite) + Firestore | Cục bộ: [app_database.dart](lib/data/db/app_database.dart), [app_database_test.dart](test/data/db/app_database_test.dart). Đám mây **chưa làm** (D5) |
 
 ## Nguồn dữ liệu & giấy phép
 
