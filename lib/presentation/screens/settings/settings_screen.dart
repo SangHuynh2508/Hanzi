@@ -32,7 +32,11 @@ class SettingsScreen extends StatelessWidget {
               onStep: (d) => cubit.setNewPerDay(cubit.state.newPerDay + d),
             ),
             const Divider(),
-            _Reminder(minutes: s.reminderMinutes, onChanged: cubit.setReminder),
+            _Reminder(
+              minutes: s.reminderMinutes,
+              permissionDenied: s.reminderPermissionDenied,
+              onChanged: cubit.setReminder,
+            ),
             const Divider(),
             const SizedBox(height: 24),
             Text('Giao diện', style: text.titleMedium),
@@ -167,9 +171,14 @@ class _NewPerDay extends StatelessWidget {
 }
 
 class _Reminder extends StatelessWidget {
-  const _Reminder({required this.minutes, required this.onChanged});
+  const _Reminder({
+    required this.minutes,
+    required this.permissionDenied,
+    required this.onChanged,
+  });
 
   final int? minutes;
+  final bool permissionDenied;
   final ValueChanged<TimeOfDay?> onChanged;
 
   Future<void> _pick(BuildContext context) async {
@@ -198,7 +207,11 @@ class _Reminder extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: const Text('Nhắc ôn hằng ngày'),
       subtitle: Text(
-        m == null ? 'Đang tắt' : 'Mỗi ngày lúc ${two(m ~/ 60)}:${two(m % 60)}',
+        permissionDenied
+            ? 'Thông báo đang bị chặn. Hãy bật quyền thông báo trong Cài đặt của thiết bị.'
+            : m == null
+            ? 'Đang tắt'
+            : 'Mỗi ngày lúc ${two(m ~/ 60)}:${two(m % 60)}',
       ),
       onTap: () => _pick(context),
       trailing: Switch(

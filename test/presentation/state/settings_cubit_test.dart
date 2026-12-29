@@ -16,6 +16,9 @@ void main() {
   setUp(() async {
     r = await TestRepos.open();
     notifications = _MockNotifications();
+    when(() => notifications.init()).thenAnswer((_) async {});
+    when(() => notifications.requestPermission()).thenAnswer((_) async => true);
+    when(() => notifications.permissionGranted).thenReturn(true);
     when(() => notifications.scheduleDailyReminder(any()))
         .thenAnswer((_) async {});
     when(() => notifications.cancelReminder()).thenAnswer((_) async {});
@@ -28,12 +31,31 @@ void main() {
 
   test('setReminder(20:30) schedules minute 1230, null cancels', () async {
     await cubit.setReminder(const TimeOfDay(hour: 20, minute: 30));
+    verify(() => notifications.requestPermission()).called(1);
     verify(() => notifications.scheduleDailyReminder(1230)).called(1);
     expect((await r.settings.current()).reminderMinutes, 1230);
 
     await cubit.setReminder(null);
     verify(() => notifications.cancelReminder()).called(1);
     expect((await r.settings.current()).reminderMinutes, isNull);
+  });
+
+  test('restores an existing reminder when the app starts', () async {
+    await r.settings.save((await r.settings.current()).withReminder(1230));
+    await cubit.close();
+    cubit = SettingsCubit(r.settings, notifications);
+    await cubit.ready;
+    verify(() => notifications.scheduleDailyReminder(1230)).called(1);
+  });
+
+  test('keeps reminder and shows guidance when permission is denied', () async {
+    when(() => notifications.requestPermission())
+        .thenAnswer((_) async => false);
+    await cubit.setReminder(const TimeOfDay(hour: 20, minute: 30));
+    expect(cubit.state.reminderMinutes, 1230);
+    expect(cubit.state.reminderPermissionDenied, isTrue);
+    verify(() => notifications.cancelReminder()).called(1);
+    verifyNever(() => notifications.scheduleDailyReminder(any()));
   });
 
   test('quick successive changes are all kept', () async {

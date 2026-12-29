@@ -17,6 +17,7 @@ import 'data/repositories/review_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/stats_repository.dart';
 import 'data/services/notification_service.dart';
+import 'data/services/connectivity_service.dart';
 import 'data/services/tts_service.dart';
 import 'data/srs/srs_scheduler.dart';
 import 'presentation/screens/splash/splash_screen.dart';
@@ -146,7 +147,12 @@ class _HanziAppState extends State<HanziApp> {
             dictionary: c.read<DictionaryRepository>(),
           ),
         ),
-        RepositoryProvider(create: (_) => NotificationService()),
+        RepositoryProvider(
+          create: (_) => NotificationService(
+            onNotificationTap: () => _router.go(AppRoutes.home),
+          ),
+        ),
+        RepositoryProvider(create: (_) => ConnectivityService()),
         RepositoryProvider(
           create: (c) => DeckRepository(
             _appDb,
