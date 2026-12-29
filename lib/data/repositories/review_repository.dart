@@ -24,7 +24,8 @@ class ReviewRepository {
   final SrsScheduler _scheduler;
   final Clock _clock;
 
-  /// Due cards (reviewed before, due now) then today's new cards, from live
+  /// Due cards (reviewed before, due now; most likely forgotten first when over
+  /// [kDailyLimit]) then today's new cards, from live
   /// cards of live decks. [deckId] limits it to one deck.
   Future<List<CardItem>> todayQueue({String? deckId}) async {
     final now = _clock.nowUtc();
@@ -40,7 +41,7 @@ class ReviewRepository {
       ],
       dailyLimit: kDailyLimit,
       newLimit: await _newLeftToday(now),
-      strategy: QueueStrategy.byDue,
+      strategy: QueueStrategy.lowestR,
       nowUtc: now,
       scheduler: _scheduler,
     );

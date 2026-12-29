@@ -66,6 +66,8 @@ I = round(S / F · (r^(−1/w20) − 1)), tối thiểu 1 ngày. Với r = 0.9 t
 - Vài chênh lệch ở K = 100 có khoảng tin cậy không chứa 0 nhưng chỉ dưới nửa từ, không có ý nghĩa thực tế.
 - Nghỉ bao lâu và học bao nhiêu lượt mỗi ngày ảnh hưởng lớn hơn nhiều so với cách xếp.
 
+**Trong app**: khi số thẻ đến hạn vượt giới hạn trong ngày, `ReviewQueueBuilder` xếp theo R thấp nhất: có một kịch bản hơn rõ, các kịch bản khác kém không quá 0,3 từ. Không dồn bài thì vẫn theo hạn.
+
 **Giới hạn**: một phiên mỗi ngày nên bước học 1 và 10 phút dồn sang hôm sau; không có Hard/Easy; dồn bài chỉ vài trăm thẻ; trí nhớ thật vẫn cùng dạng công thức với bộ lập lịch.
 
 **Chạy lại**

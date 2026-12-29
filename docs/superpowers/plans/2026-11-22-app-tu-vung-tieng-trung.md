@@ -30,8 +30,9 @@
 | L9 Trang chủ (streak), Cài đặt, Giấy phép | Xong | PR 9 |
 | L10 Thống kê | Xong | PR 10 |
 | L11 Animation, 3 cỡ màn hình | Xong | nhánh `feature/app-l11-polish` |
-| L12 Mô phỏng dồn bài | Xong | nhánh `feature/research-l12-simulation` |
-| L13–L14 | Chưa làm | |
+| L12 Mô phỏng dồn bài | Xong | PR 12 |
+| L13 Xếp thẻ khi dồn bài, replay | Xong | nhánh `feature/srs-l13-backlog-replay` |
+| L14 | Chưa làm | |
 | D1–D7 (Ly), C1–C7 (Nhi) | D1, D2 Xong (D2 build lại khi có CSV của C2); D3–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
@@ -76,7 +77,6 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - `ReviewSessionCubit(reviews, scheduler, {deckId, clock})`: nhận thêm `SrsScheduler` để tính khoảng ôn cho 4 nút. State lưu `ratings` (điểm từng thẻ); `done`, `correct`, `wrong` suy ra từ đó.
 - `CardRepository.itemOf(row)` và `srsOf(row)` để public cho `ReviewRepository` dùng lại.
 - `ReviewRepository` đọc `newPerDay` thẳng từ bảng `settings` (dòng id 1).
-- `QueueStrategy.lowestR`/`maxGain` ném `UnimplementedError` cho tới L13.
 - Phiên ôn là route `/review` (ngoài 4 tab), `?deck=<id>` để ôn một bộ. Thẻ "Quên" quay lại ở phiên sau, không lặp trong cùng phiên.
 
 **Kiểu ôn (L8)**
@@ -104,10 +104,15 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - Thêm màn mới thì thêm vào `test/presentation/responsive_test.dart` (3 cỡ × 2 theme, dữ liệu cố ý dài). D3 thêm màn đăng nhập vào đây.
 
 **Mô phỏng (L12)**
-- `order_by_due(cards, t, sched=None)`; ba hàm gọi giống nhau qua `STRATEGIES` (`due`, `lowest_r`, `max_gain`). Hoà nhau thì xét `due` rồi `card_id`: L13 port sang Dart phải giữ đúng thứ tự phụ này.
+- `order_by_due(cards, t, sched=None)`; ba hàm gọi giống nhau qua `STRATEGIES` (`due`, `lowest_r`, `max_gain`). Hoà nhau thì xét `due` rồi `card_id` (thứ tự tạo thẻ); bản Dart xét `due` rồi thứ tự tạo thẻ, vì id trong app là chuỗi ngẫu nhiên.
 - `simulate` trả thêm `learned` (số thẻ đã học). `days_to_clear_backlog` là `None` nếu tới cuối vẫn chưa hết, `0` nếu không nghỉ.
 - Hình và CSV cho C6 đã có trong `research/figures/`; Nhi chạy lại bằng `research/sim/simulate.py`, đọc kết quả ở mục "Mô phỏng dồn bài" trong `docs/algorithms.md`.
 - Test Python dùng `unittest`, chưa chạy trong CI.
+
+**Xếp thẻ khi dồn bài, replay (L13)**
+- App dùng `QueueStrategy.lowestR` khi số thẻ đến hạn > `kDailyLimit` (200), còn lại là `byDue`; `ReviewQueueBuilder.build` tự xét điều kiện này. Leader chốt trước C6 vì ba cách gần như hoà. C6 kết luận khác thì đổi một chỗ trong `ReviewRepository.todayQueue`.
+- Cả ba cách đã port và so với Python qua `test/fixtures/strategy_vectors.json`. Sửa `strategies.py` thì chạy lại `research/export_strategy_vectors.py`.
+- `replayLogs` (cho D6): log đưa vào theo thứ tự nào cũng được, không sửa danh sách gốc; trùng giờ thì xét rating nhỏ trước. Mọi `reviewedAt` phải là UTC. Kết quả theo mức ghi nhớ đang cài, nên hai máy cài khác nhau thì `due` khác nhau.
 
 **Test**
 - Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`, `settings`, `stats`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
