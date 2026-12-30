@@ -43,7 +43,7 @@
 
 ## D7 – Build và đo hiệu năng Android
 
-Build debug/release trên máy phát triển chưa hoàn tất: Gradle không đủ dung lượng khi tạo transform JNI. APK cũ đã được dọn để giải phóng chỗ; hiện chưa có APK mới để kiểm tra cài đặt hay dung lượng. ADB server khởi động được nhưng không có thiết bị/emulator kết nối, vì vậy chưa ghi số liệu hiệu năng.
+Build APK debug và release trên máy phát triển đã thành công: debug 188,86 MiB, release 79,23 MiB. ADB server hiện không khởi động được và AVD `Medium_Phone` ở trạng thái offline; chưa cài/chạy app và chưa đo hiệu năng. Danh sách 10 truy vấn cùng biểu mẫu đo dưới đây vẫn chờ kiểm thử thực tế.
 
 ### Cách đo thủ công
 
@@ -68,9 +68,9 @@ Ghi model máy, phiên bản Android, phiên bản app, ngày đo và trạng th
 
 ### Biểu mẫu ghi kết quả
 
-| Ngày | Máy / Android | APK release (MB) | Mở đầu, gồm chép từ điển (s) | Mở nguội 1 / 2 / 3 (s) | Median mở nguội (s) | 10 truy vấn (ms, theo thứ tự) | Ghi chú |
+| Ngày | Máy / Android | APK release (MiB) | Mở đầu, gồm chép từ điển (s) | Mở nguội 1 / 2 / 3 (s) | Median mở nguội (s) | 10 truy vấn (ms, theo thứ tự) | Ghi chú |
 |---|---|---:|---:|---|---:|---|---|
-| Chờ đo | Chờ đo | Chưa build | Chưa đo | Chưa đo | Chưa đo | Chưa đo | ADB/build trên máy phát triển cần hoạt động |
+| Chờ đo | Chờ đo | 79,23 | Chưa đo | Chưa đo | Chưa đo | Chưa đo | ADB không khởi động được; Medium_Phone offline |
 
 Ghi kết quả thực tế vào hàng mới; không điền số đo từ emulator/máy khác thay cho thiết bị được báo cáo.
 
