@@ -102,3 +102,24 @@ Thuật toán của Wozniak (SuperMemo, 1990), làm mốc để so với FSRS. C
 - Không đặt được mức ghi nhớ mong muốn.
 
 ## HLR (C)
+
+Half-life regression (Settles & Meeder, Duolingo, 2016): học từ dữ liệu xem một từ bao lâu thì quên một nửa. Code: `research/srs/hlr.py`, đối chiếu với [mã nguồn của Duolingo](https://github.com/duolingo/halflife-regression) và `models/hlr.py` của srs-benchmark.
+
+**Công thức**
+- Xác suất nhớ sau Δ ngày: p = 2^(−Δ / h), với h là **chu kỳ bán rã** (ngày). Đúng h ngày thì còn nhớ 50%.
+- h = 2^(θ · x), với x = [√(1 + số lần nhớ), √(1 + số lần quên), 1].
+- θ gồm 3 số học từ dữ liệu. θ₁ dương: nhớ càng nhiều lần thì h càng dài. θ₂ âm: quên càng nhiều thì h càng ngắn. θ₃ là mức chung.
+
+**Ví dụ** θ = [1, −1, 1], thẻ đã nhớ 3 lần, chưa quên: x = [2, 1, 1], h = 2^(2 − 1 + 1) = 4 ngày. Sau 8 ngày p = 2^(−2) = 25%.
+
+**Tìm θ**: chọn θ làm log-loss nhỏ nhất, tức là làm cho những gì đã xảy ra (nhớ hay quên) có xác suất cao nhất. Hàm này lồi nên chỉ có một đáy; dùng phương pháp Newton nên bắt đầu từ đâu cũng ra cùng kết quả. Có thêm một lượng phạt rất nhỏ (l2 = 0,001) để θ không chạy ra vô cùng khi dữ liệu không có lần quên nào.
+
+**Khác bản gốc của Duolingo**
+- Duolingo dùng sai số bình phương trên tỉ lệ nhớ của cả một buổi học. Mỗi lần ôn Anki chỉ có nhớ hoặc quên, nên nhóm dùng log-loss, giống srs-benchmark.
+- Bỏ trọng số riêng cho từng từ, vì thẻ Anki của mỗi người là khác nhau.
+- h tối đa 36500 ngày thay vì 274 ngày, vì có người học Anki nhiều năm.
+
+**Khác FSRS**
+- HLR chỉ đếm số lần nhớ và quên, không biết thứ tự và khoảng cách giữa các lần ôn. Ôn 5 lần trong 5 ngày hay trong 5 tháng cho cùng một h.
+- Hard, Good, Easy đều tính như nhau là "nhớ".
+- Đường quên hàm mũ rơi về 0 nhanh hơn nhiều so với hàm luỹ thừa của FSRS khi nghỉ lâu.
