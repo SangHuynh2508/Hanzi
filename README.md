@@ -2,7 +2,7 @@
 
 Ứng dụng học từ vựng tiếng Trung cho người Việt: HSK 1–6, âm Hán-Việt (学生 = HỌC SINH), tách bộ thủ, lịch ôn FSRS-6, chạy offline và đồng bộ Firestore.
 
-Đồ án môn **CMP177 – Lập trình trên thiết bị di động**. Đề xuất: [DE_XUAT_DE_TAI.md](DE_XUAT_DE_TAI.md) · Thiết kế: [docs/superpowers/specs](docs/superpowers/specs) · Quy trình nhóm: [CONTRIBUTING.md](CONTRIBUTING.md) · **Thành viên mới: [docs/BAT_DAU.md](docs/BAT_DAU.md)**
+Đồ án môn **CMP177 – Lập trình trên thiết bị di động**. Đề xuất: [DE_XUAT_DE_TAI.md](DE_XUAT_DE_TAI.md) · Thiết kế: [docs/superpowers/specs](docs/superpowers/specs) · Báo cáo: [docs/bao-cao.md](docs/bao-cao.md) · Quy trình nhóm: [CONTRIBUTING.md](CONTRIBUTING.md) · **Thành viên mới: [docs/BAT_DAU.md](docs/BAT_DAU.md)**
 
 ## Ảnh màn hình
 
@@ -80,7 +80,8 @@ Ghi kết quả thực tế vào hàng mới; không điền số đo từ emula
 |---|---|---|
 | Nghĩa tiếng Việt | CVDICT | CC BY-SA 4.0 |
 | Nghĩa tiếng Anh, pinyin | CC-CEDICT (bản MDBG hiện hành) | CC BY-SA 4.0 |
-| Âm Hán-Việt | Unihan `kVietnamese` | Unicode License |
+| Âm Hán-Việt | hanviet-pinyin-wordlist | MIT |
+| Cặp chữ giản thể/phồn thể | Unihan | Unicode License |
 | Bộ thủ | Make Me a Hanzi (`dictionary.txt`) | LGPL-3.0+ |
 | Danh sách HSK | complete-hsk-vocabulary | MIT |
 
