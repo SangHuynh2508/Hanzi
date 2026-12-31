@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C1, C3, C4, C5 xong (leader làm thay; bảng C5 chờ leader đọc duyệt trước khi vào báo cáo); C2, C6, C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C1, C3, C4, C5 xong (leader làm thay; bảng C5 chờ leader đọc duyệt trước khi vào báo cáo); C2: đủ âm Hán-Việt và nghĩa Việt cho HSK 1–6, còn cần người soát lại; C6, C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -57,7 +57,7 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 **Nguồn D2 đã xác minh (thay đổi so với bản kế hoạch ban đầu)**
 - CC-CEDICT: dùng bản tải MDBG hiện hành theo CC BY-SA 4.0, theo xác nhận người phụ trách D2. Bản kế hoạch/spec ban đầu ghi CC BY-SA 3.0; cần dùng giấy phép 4.0 và attribution trong `tools/README.md`.
 - HSK: dùng `complete-hsk-vocabulary` MIT nhưng chỉ lấy nhãn `old-1`–`old-6` (HSK 2.0). Mục HSK 2.0 thiếu trong snapshot CC-CEDICT được thêm từ chính trường pinyin/nghĩa Anh của HSK source.
-- Unihan: ưu tiên `kVietnamese` trên đúng chữ; nếu chữ giản thể thiếu trường này, tra `kTraditionalVariant` rồi lấy `kVietnamese` của chữ truyền thống tương ứng. CSV Hán-Việt ghi đè sau cùng. Thiếu âm của một chữ thì để trống cả từ.
+- Âm Hán-Việt (đổi ở C2): dùng `hanviet-pinyin-wordlist` (MIT), tra theo chữ phồn thể và pinyin, thay cho Unihan `kVietnamese` vì trường đó lẫn âm Nôm và thiếu 1.192 mục HSK. CSV Hán-Việt ghi đè sau cùng, theo cả từ. Thiếu âm của một chữ thì để trống cả từ.
 - `hsk_level` chỉ gán cho cách đọc HSK dạy, không gán cho mọi mục cùng chữ giản thể; họ và tên riêng (pinyin viết hoa) là mục riêng.
 
 **Chữ ký đã đổi so với bản gốc**

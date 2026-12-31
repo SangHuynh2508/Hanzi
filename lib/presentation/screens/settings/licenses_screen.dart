@@ -20,8 +20,15 @@ class LicensesScreen extends StatelessWidget {
       url: 'mdbg.net/chinese/dictionary?page=cc-cedict',
     ),
     (
+      name: 'hanviet-pinyin-wordlist',
+      use: 'Âm Hán-Việt theo pinyin',
+      by: 'Phong Phan',
+      license: 'MIT',
+      url: 'github.com/ph0ngp/hanviet-pinyin-wordlist',
+    ),
+    (
       name: 'Unihan',
-      use: 'Âm Hán-Việt của từng chữ',
+      use: 'Cặp chữ giản thể và phồn thể, tần suất cách đọc',
       by: 'Unicode Consortium',
       license: 'Unicode License',
       url: 'unicode.org/charts/unihan.html',
@@ -55,7 +62,7 @@ class LicensesScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
           Text(
-            'Từ điển trong app được ghép và chỉnh sửa từ năm nguồn mở dưới '
+            'Từ điển trong app được ghép và chỉnh sửa từ sáu nguồn mở dưới '
             'đây. Bản từ điển đã ghép được chia sẻ theo CC BY-SA 4.0.',
             style: text.bodyLarge?.copyWith(fontFamily: 'serif'),
           ),
