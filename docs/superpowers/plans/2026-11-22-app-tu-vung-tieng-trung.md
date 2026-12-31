@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C3, C4 xong (leader làm thay); C1, C2, C5–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C1, C3, C4, C5 xong (leader làm thay; bảng C5 chờ leader đọc duyệt trước khi vào báo cáo); C2, C6, C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -112,6 +112,10 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 **SM-2 (C3)**
 - `SM2State` là dataclass bất biến; `t` và `interval` tính bằng ngày. Đổi rating sang q bằng `QUALITY` trong `research/srs/sm2.py`.
 - Quên thì EF cũng giảm (theo mã nguồn của tác giả và srs-benchmark, khác bài viết gốc). srs-benchmark đổi Again → 2, còn kế hoạch của nhóm là Again → 1, nên số ở C5 sẽ lệch một chút.
+
+**Đánh giá (C5)**
+- Test chạy bằng `unittest` như L12, không thêm `pytest`.
+- Thêm dòng "đoán cố định" (tỉ lệ nhớ chung của phần học) làm mốc: mô hình thua mốc này thì chưa có ích.
 
 **HLR (C4)**
 - `fit(rows)`: mỗi dòng là `(số lần nhớ trước đó, số lần quên trước đó, số ngày đã qua, nhớ hay không)`. Số ngày phải > 0, nên C5 bỏ lần ôn thứ 2 trở đi trong cùng ngày trước khi gọi.
@@ -740,10 +744,10 @@ docs/algorithms.md  docs/test-cases.md
 
 ### Task C1: Môi trường và dữ liệu nghiên cứu (tuần 1)
 
-- [ ] Dùng chung `research/requirements.txt` (thêm numpy, pandas, matplotlib, scikit-learn, pytest, pyarrow).
-- [ ] Đăng ký truy cập anki-revlogs-10k trên Hugging Face, **đọc LICENSE** và ghi tóm tắt điều khoản vào `research/README.md`; tải tập con 100–200 người dùng vào `research/data/` (gitignore).
-- [ ] Đọc mục FSRS trong `docs/algorithms.md` (leader viết), bài SM-2 và bài HLR (Settles & Meeder 2016).
-- [ ] Commit `docs(research): dataset terms and setup notes`.
+- [x] Dùng chung `research/requirements.txt` (thêm numpy, pandas, matplotlib, scikit-learn, pytest, pyarrow).
+- [x] Đăng ký truy cập anki-revlogs-10k trên Hugging Face, **đọc LICENSE** và ghi tóm tắt điều khoản vào `research/README.md`; tải tập con 100–200 người dùng vào `research/data/` (gitignore).
+- [x] Đọc mục FSRS trong `docs/algorithms.md` (leader viết), bài SM-2 và bài HLR (Settles & Meeder 2016).
+- [x] Commit `docs(research): dataset terms and setup notes`.
 
 ### Task C2: Soát CSV nghĩa Việt và Hán-Việt (tuần 1–4, mỗi tuần 1–2 cấp HSK)
 
@@ -775,11 +779,11 @@ docs/algorithms.md  docs/test-cases.md
 
 **Files:** `research/eval/{load_revlogs.py,evaluate.py}`, `research/tests/test_metrics.py`, `research/figures/`
 
-- [ ] Đọc revlog: mỗi thẻ một chuỗi (thời điểm, rating); bỏ lần ôn thứ 2+ trong cùng ngày; nhãn 0 nếu rating 1, ngược lại 1.
-- [ ] Mỗi mô hình dự đoán p trước mỗi lần ôn chỉ từ lịch sử trước đó: FSRS-6 (py-fsrs, tham số mặc định), SM-2, HLR (train trên 80% người dùng, test trên 20%).
-- [ ] Tính log-loss, AUC (scikit-learn), RMSE(bins) chép đúng định nghĩa từ code srs-benchmark (ghi link dòng code trong comment). Test: dự đoán hoàn hảo → log-loss gần 0, AUC = 1; dự đoán toàn 0.5 → AUC = 0.5.
+- [x] Đọc revlog: mỗi thẻ một chuỗi (thời điểm, rating); bỏ lần ôn thứ 2+ trong cùng ngày; nhãn 0 nếu rating 1, ngược lại 1.
+- [x] Mỗi mô hình dự đoán p trước mỗi lần ôn chỉ từ lịch sử trước đó: FSRS-6 (py-fsrs, tham số mặc định), SM-2, HLR (train trên 80% người dùng, test trên 20%).
+- [x] Tính log-loss, AUC (scikit-learn), RMSE(bins) chép đúng định nghĩa từ code srs-benchmark (ghi link dòng code trong comment). Test: dự đoán hoàn hảo → log-loss gần 0, AUC = 1; dự đoán toàn 0.5 → AUC = 0.5.
 - [ ] Bảng 3 mô hình × 3 chỉ số + cột số công bố của srs-benchmark; leader duyệt trước khi đưa vào báo cáo.
-- [ ] Commit `feat(research): evaluation on anki-revlogs subset`.
+- [x] Commit `feat(research): evaluation on anki-revlogs subset`.
 
 ### Task C6: Chạy mô phỏng và chọn chiến lược thắng (tuần 5–6)
 

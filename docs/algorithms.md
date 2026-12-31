@@ -123,3 +123,47 @@ Half-life regression (Settles & Meeder, Duolingo, 2016): học từ dữ liệu 
 - HLR chỉ đếm số lần nhớ và quên, không biết thứ tự và khoảng cách giữa các lần ôn. Ôn 5 lần trong 5 ngày hay trong 5 tháng cho cùng một h.
 - Hard, Good, Easy đều tính như nhau là "nhớ".
 - Đường quên hàm mũ rơi về 0 nhanh hơn nhiều so với hàm luỹ thừa của FSRS khi nghỉ lâu.
+
+## So sánh trên dữ liệu thật (C)
+
+**Câu hỏi**: trước mỗi lần ôn, mô hình nào đoán xác suất nhớ đúng nhất? Code: `research/eval/`. Dữ liệu và giấy phép: [research/README.md](../research/README.md).
+
+**Cách làm**
+- 199 người dùng Anki, chia ngẫu nhiên theo người: 159 người để học (5,9 triệu lượt ôn), 40 người để thử (gần 2 triệu lượt). Không ai nằm ở cả hai phần.
+- Mỗi thẻ mỗi ngày chỉ giữ lần ôn đầu tiên. Lần ôn đầu tiên của thẻ không được tính vì chưa có lịch sử để đoán.
+- FSRS-6 dùng tham số mặc định, giống app. SM-2 không có gì để học. HLR và "đoán cố định" (luôn đoán tỉ lệ nhớ chung 84,1%) học từ 159 người.
+- Tính chỉ số cho từng người rồi lấy trung bình, giống srs-benchmark.
+
+**Ba chỉ số**
+- Log-loss (thấp là tốt): phạt nặng khi đoán chắc chắn mà sai.
+- RMSE(bins) (thấp là tốt): gom các lượt ôn giống nhau, so xác suất đoán với tỉ lệ nhớ thật.
+- AUC (cao là tốt): khả năng xếp lượt nhớ cao hơn lượt quên; 0,5 là đoán mò.
+
+**Kết quả** (`research/figures/eval_summary.csv`; ± là khoảng tin cậy 95% theo người dùng)
+
+| Mô hình | Log-loss | RMSE(bins) | AUC |
+|---|---|---|---|
+| **FSRS-6** (mặc định) | **0,411 ± 0,061** | **0,107 ± 0,020** | **0,696 ± 0,032** |
+| Đoán cố định | 0,461 ± 0,065 | 0,150 ± 0,025 | 0,500 |
+| HLR | 0,569 ± 0,094 | 0,182 ± 0,025 | 0,607 ± 0,039 |
+| SM-2 | 0,873 ± 0,167 | 0,219 ± 0,024 | 0,624 ± 0,035 |
+
+Số srs-benchmark công bố (10 nghìn người, không tính ôn lại trong ngày, commit `d26d979`):
+
+| Mô hình | Log-loss | RMSE(bins) | AUC |
+|---|---|---|---|
+| FSRS-6 (tối ưu cho từng người) | 0,346 | 0,065 | 0,703 |
+| AVG (tỉ lệ nhớ của từng người) | 0,395 | 0,103 | 0,500 |
+| HLR (học cho từng người) | 0,469 | 0,128 | 0,637 |
+| SM-2 | không có trong bảng | | |
+
+- FSRS-6 tốt nhất ở cả ba chỉ số. Xét log-loss từng người, FSRS-6 hơn SM-2 ở 38/40 người, hơn HLR ở 39/40, hơn đoán cố định ở 35/40.
+- HLR và SM-2 thua cả đoán cố định về log-loss và RMSE, dù AUC cao hơn 0,5: chúng biết thẻ nào dễ quên hơn nhưng nói sai con số. Hình `eval_calibration.png` cho thấy khi hai mô hình này đoán gần 0% thì thực tế vẫn nhớ khoảng 60%.
+- Thứ tự FSRS-6 > đoán trung bình > HLR trùng với srs-benchmark.
+
+**Không so trực tiếp số tuyệt đối với srs-benchmark được**, vì họ học tham số riêng cho từng người theo thời gian, có 10 nghìn người, và lọc bớt lượt ôn bất thường. Chỉ nên so thứ tự.
+
+**Giới hạn**
+- Điểm của SM-2 phụ thuộc vào giả định p = 0,9^(t / I) của nhóm, SM-2 gốc không đoán xác suất. Kết quả này không nói lịch ôn của SM-2 tệ bao nhiêu.
+- Tham số mặc định của FSRS-6 được tác giả rút ra từ dữ liệu người dùng Anki, có thể gồm cả những người trong phần thử, nên FSRS-6 có thể được lợi.
+- 40 người là ít, khoảng tin cậy còn rộng. Người dùng Anki học nhiều môn, không chỉ tiếng Trung.
