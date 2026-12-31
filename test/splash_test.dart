@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:doanmonhoc_hanzi/app.dart';
 import 'package:doanmonhoc_hanzi/data/db/app_database.dart';
 import 'package:doanmonhoc_hanzi/data/db/dictionary_database.dart';
+import 'package:doanmonhoc_hanzi/data/repositories/auth_repository.dart';
 import 'package:drift/native.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:doanmonhoc_hanzi/presentation/screens/auth/login_screen.dart';
 import 'helpers/test_app.dart';
 
 void main() {
@@ -23,6 +26,12 @@ void main() {
     await tester.pumpWidget(
       HanziApp(
         openAppDatabase: () => app,
+        authRepository: AuthRepository(
+          MockFirebaseAuth(
+            signedIn: true,
+            mockUser: MockUser(uid: 'test-user', email: 'ly@example.com'),
+          ),
+        ),
         openDictionary: (onProgress) async {
           report = onProgress;
           await release.future;
@@ -52,6 +61,7 @@ void main() {
     await tester.pumpWidget(
       HanziApp(
         openAppDatabase: () => AppDatabase(NativeDatabase.memory()),
+        authRepository: AuthRepository(MockFirebaseAuth()),
         openDictionary: (_) async =>
             ++tries == 1 ? throw Exception('disk full') : db,
       ),
@@ -62,6 +72,6 @@ void main() {
 
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Hanzi'), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 }

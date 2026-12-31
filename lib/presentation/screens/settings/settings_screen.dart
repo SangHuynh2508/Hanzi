@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_router.dart';
 import '../../../data/repositories/settings_repository.dart';
 import '../../state/settings/settings_cubit.dart';
+import '../../state/sync/sync_cubit.dart';
+import '../../state/sync/sync_state.dart';
 
 // D3 thêm "Đăng xuất", D6 thêm "Đồng bộ ngay" vào cuối danh sách này.
 class SettingsScreen extends StatelessWidget {
@@ -31,7 +33,11 @@ class SettingsScreen extends StatelessWidget {
               onStep: (d) => cubit.setNewPerDay(cubit.state.newPerDay + d),
             ),
             const Divider(),
-            _Reminder(minutes: s.reminderMinutes, onChanged: cubit.setReminder),
+            _Reminder(
+              minutes: s.reminderMinutes,
+              permissionDenied: s.reminderPermissionDenied,
+              onChanged: cubit.setReminder,
+            ),
             const Divider(),
             const SizedBox(height: 24),
             Text('Giao diện', style: text.titleMedium),
@@ -48,6 +54,29 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             const Divider(),
+            BlocBuilder<SyncCubit, SyncState>(
+              builder: (context, sync) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.cloud_sync_outlined),
+                title: const Text('Đồng bộ ngay'),
+                subtitle: Text(
+                  sync.pendingCount > 0
+                      ? '${sync.statusLabel} · ${sync.pendingCount} mục đang chờ'
+                      : sync.statusLabel,
+                ),
+                onTap: sync.status == SyncStatus.syncing
+                    ? null
+                    : () => context.read<SyncCubit>().syncNow(),
+              ),
+            ),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.logout),
+              title: const Text('Đăng xuất'),
+              onTap: () => _requestSignOut(context),
+            ),
+            const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Nguồn dữ liệu và giấy phép'),
@@ -57,6 +86,48 @@ class SettingsScreen extends StatelessWidget {
             const Divider(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+Future<void> _requestSignOut(BuildContext context) async {
+  final sync = context.read<SyncCubit>();
+  final pending = await sync.prepareSignOut();
+  if (!context.mounted) return;
+  var discardPending = false;
+  if (pending > 0) {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Còn dữ liệu chưa đồng bộ'),
+        content: Text(
+          'Còn $pending mục chưa được đưa lên đám mây. '
+          'Nếu đăng xuất bây giờ, dữ liệu trên thiết bị sẽ bị xoá.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Huỷ'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Vẫn đăng xuất'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      sync.cancelSignOut();
+      return;
+    }
+    discardPending = true;
+  }
+  final success = await sync.confirmSignOut(discardPending: discardPending);
+  if (!success && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Không thể đăng xuất lúc này. Hãy thử lại.'),
       ),
     );
   }
@@ -159,9 +230,14 @@ class _NewPerDay extends StatelessWidget {
 }
 
 class _Reminder extends StatelessWidget {
-  const _Reminder({required this.minutes, required this.onChanged});
+  const _Reminder({
+    required this.minutes,
+    required this.permissionDenied,
+    required this.onChanged,
+  });
 
   final int? minutes;
+  final bool permissionDenied;
   final ValueChanged<TimeOfDay?> onChanged;
 
   Future<void> _pick(BuildContext context) async {
@@ -190,7 +266,11 @@ class _Reminder extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: const Text('Nhắc ôn hằng ngày'),
       subtitle: Text(
-        m == null ? 'Đang tắt' : 'Mỗi ngày lúc ${two(m ~/ 60)}:${two(m % 60)}',
+        permissionDenied
+            ? 'Thông báo đang bị chặn. Hãy bật quyền thông báo trong Cài đặt của thiết bị.'
+            : m == null
+            ? 'Đang tắt'
+            : 'Mỗi ngày lúc ${two(m ~/ 60)}:${two(m % 60)}',
       ),
       onTap: () => _pick(context),
       trailing: Switch(

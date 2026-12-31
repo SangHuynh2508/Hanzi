@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1, D2 Xong (D2 build lại khi có CSV của C2); D3–D7, C1–C7 chưa làm | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C1–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -89,7 +89,7 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - `SettingsCubit(settings, notifications)` dùng chung cả app (đặt ở `app.dart`), state chính là `AppSettings`; `setReminder(TimeOfDay?)`, `null` là tắt.
 - `SrsScheduler` có thêm setter `desiredRetention`; `app.dart` gọi khi cài đặt đổi. Chỉ áp dụng cho lần ôn sau đó, không tính lại lịch cũ.
 - `StatsRepository.streak()` làm luôn bản thật ở L9 (kèm test Review Focus 1).
-- D4: giờ nhắc đã lưu và gọi `scheduleDailyReminder`/`cancelReminder`, nhưng chưa xin quyền và chưa đặt lại lịch khi mở app. D3/D6: thêm nút vào cuối `settings_screen.dart`, biểu tượng đồng bộ vào `actions` của Trang chủ.
+- D4: `NotificationService` dùng múi giờ IANA của thiết bị, lịch lặp hằng ngày inexact, xin quyền thông báo và phục hồi lịch đã lưu khi app mở; từ chối quyền giữ giờ đã chọn và hiện hướng dẫn trong Cài đặt. `ConnectivityService` xác nhận Internet qua DNS probe sau trạng thái transport. Còn thử thông báo trên Android 13+ thật. D3/D6: thêm nút vào cuối `settings_screen.dart`, biểu tượng đồng bộ vào `actions` của Trang chủ.
 - Route thêm: `/settings`, `/settings/licenses`.
 
 **Thống kê (L10)**
@@ -118,6 +118,19 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - Lỗi bất đồng bộ không ai bắt (gồm mọi lỗi DB) tự hiện SnackBar "Có lỗi, thao tác vừa rồi chưa xong" nhờ `PlatformDispatcher.onError` trong `lib/app.dart`. Cubit chỉ cần `catch` khi muốn báo khác; D3 và D5 phải tự bắt lỗi mạng để không hiện câu này.
 - Test muốn chạm tới handler thì dùng `PlatformDispatcher.instance`, không dùng `tester.binding.platformDispatcher` (chỗ gán `onError` ở đó không có tác dụng).
 - Ai xong D3–D6 thì sửa dòng tương ứng trong bảng yêu cầu của `README.md` trong cùng PR.
+
+**Đồng bộ (D5, D6, sửa sau khi soát)**
+- `syncNow()` **kéo trước rồi mới đẩy** (kế hoạch gốc ghi ngược lại). Kéo trước thì last-write-wins xử lý xong ngay trên máy, không phải tải cả collection để so phiên bản trước mỗi lần đẩy.
+- Khi kéo: áp cài đặt trước, rồi replay các thẻ vừa bị ghi đè hoặc có log mới, theo mức ghi nhớ vừa kéo về. Trạng thái nhớ đã khớp log thì giữ nguyên thẻ, để `due` cũ không bị dời khi mức ghi nhớ đã đổi. `SyncService` vì vậy không nhận `scheduler` nữa.
+- Chỉ đọc từ máy chủ (`Source.server`), không đọc cache của Firestore.
+- `SettingsCubit` tự đặt lại hoặc huỷ thông báo khi giờ nhắc đổi do đồng bộ hay đăng xuất.
+- Còn chấp nhận: máy khác ghi đúng vào khoảng giữa lúc kéo và lúc đẩy thì bản đẩy sau thắng.
+
+**D4 đã xác minh**
+- `flutter_local_notifications` cần receiver và quyền boot để phát lại lịch sau khi khởi động lại; không cần quyền exact alarm vì lịch dùng chế độ inexact.
+- Build D4 yêu cầu compileSdk 37 và core library desugaring theo cấu hình Android của plugin; `targetSdk` và phiên bản NDK của Flutter không đổi.
+- Thêm `flutter_timezone` vì package `timezone` không tự đọc múi giờ thiết bị; `connectivity_plus` chỉ báo transport nên `ConnectivityService` còn kiểm tra DNS để tránh coi Wi-Fi không có Internet là online.
+- Đã chạy tự động test service, cubit, phân tích Dart; chưa xác minh thông báo trên thiết bị Android 13+.
 
 **Test**
 - Helper trong `test/helpers/`: `TestRepos.open()` (có thêm `reviews`, `scheduler`, `settings`, `stats`) (DB người dùng trong bộ nhớ + từ điển mẫu, đồng hồ cố định 22/11/2026 10:00 UTC), `FixedClock`, `openSampleDictionary()`, `testApp()`.
@@ -656,7 +669,8 @@ docs/algorithms.md  docs/test-cases.md
 - `scheduleDailyReminder(1230)` → plugin nhận lịch 20:30 giờ địa phương, lặp theo ngày; gọi lần 2 → huỷ lịch cũ trước.
 - Từ chối quyền → `requestPermission()` trả false, app không crash, Cài đặt hiện gợi ý mở quyền.
 
-- [ ] Test → đỏ → cài → xanh → thử trên máy Android 13+ thật → commit `feat(data): daily review reminder and connectivity service`.
+- [x] Test service/cubit/UI → đỏ → cài → xanh; `dart analyze lib test` sạch và full suite 288 test xanh.
+- [ ] Thử nhắc giờ/quyền trên máy Android 13+ thật rồi commit `feat(data): daily review reminder and connectivity service`.
 
 ### Task D5: SyncService: đẩy, kéo, LWW, tombstone (tuần 5)
 
@@ -685,7 +699,7 @@ docs/algorithms.md  docs/test-cases.md
 - Firestore ném lỗi / quá 10 s (giả lập bằng wrapper chậm) → `dirty` giữ nguyên, status `offline`/`error`.
 - `firestore.rules`: kiểm tra bằng Rules Playground trong Firebase Console: uid A đọc `users/B/...` → bị từ chối (ghi kết quả vào `docs/test-cases.md`).
 
-- [ ] Test → đỏ → cài → xanh → commit `feat(sync): firestore push/pull with last-write-wins`.
+- [x] Test → đỏ → cài → xanh; fake Firestore rules được kiểm thử tự động. Rules Playground thật chưa chạy. Commit `feat(sync): firestore push/pull with last-write-wins`.
 
 ### Task D6: Kích hoạt đồng bộ, replay, đăng xuất an toàn (tuần 6)
 
@@ -703,11 +717,13 @@ docs/algorithms.md  docs/test-cases.md
 - Đăng xuất khi `pendingCount() > 0` và offline → hiện hộp thoại cảnh báo; chọn Huỷ → không xoá gì; chọn Vẫn đăng xuất → xoá DB người dùng.
 - 2 máy (thử tay, ghi vào test-cases): ôn khác thẻ trên 2 máy offline → bật mạng → cả hai máy thấy đủ log.
 
-- [ ] Test → đỏ → cài → xanh → commit `feat(sync): sync triggers, status indicator and safe sign-out`.
+- [x] Test → đỏ → cài → xanh: `flutter analyze` sạch, toàn bộ `flutter test` xanh; commit `feat(sync): sync triggers, status indicator and safe sign-out`.
+- [ ] Thử đồng bộ hai thiết bị Android với Firebase thật; chưa thực hiện.
 
 ### Task D7: Bản release (tuần 9)
 
 - [ ] `flutter build apk --release`; đo thời gian khởi động lạnh lần đầu (chép từ điển) và lần sau; đo thời gian `search` 10 truy vấn mẫu trên máy thật; ghi số vào README.
+- [ ] Đã build APK debug/release; chưa đo vì chưa có thiết bị kết nối. Hướng dẫn, 10 truy vấn và bảng trống để ghi kết quả thủ công nằm trong README; chưa có số liệu thực tế.
 - [ ] Commit `chore(release): release build notes and performance numbers`.
 
 ---

@@ -16,6 +16,7 @@ class AppSettings extends Equatable {
     this.newPerDay = 10,
     this.reminderMinutes,
     this.themeMode = ThemeMode.system,
+    this.reminderPermissionDenied = false,
   });
 
   /// Share of cards the learner wants to still remember when they come due.
@@ -26,16 +27,22 @@ class AppSettings extends Equatable {
   final int? reminderMinutes;
   final ThemeMode themeMode;
 
+  /// Transient UI guidance; this value is not persisted to the settings row.
+  final bool reminderPermissionDenied;
+
   /// [reminderMinutes] is kept; use [withReminder] to change or clear it.
   AppSettings copyWith({
     double? desiredRetention,
     int? newPerDay,
     ThemeMode? themeMode,
+    bool? reminderPermissionDenied,
   }) => AppSettings(
     desiredRetention: desiredRetention ?? this.desiredRetention,
     newPerDay: newPerDay ?? this.newPerDay,
     reminderMinutes: reminderMinutes,
     themeMode: themeMode ?? this.themeMode,
+    reminderPermissionDenied:
+        reminderPermissionDenied ?? this.reminderPermissionDenied,
   );
 
   AppSettings withReminder(int? minutes) => AppSettings(
@@ -43,6 +50,7 @@ class AppSettings extends Equatable {
     newPerDay: newPerDay,
     reminderMinutes: minutes,
     themeMode: themeMode,
+    reminderPermissionDenied: false,
   );
 
   @override
@@ -51,6 +59,7 @@ class AppSettings extends Equatable {
     newPerDay,
     reminderMinutes,
     themeMode,
+    reminderPermissionDenied,
   ];
 }
 

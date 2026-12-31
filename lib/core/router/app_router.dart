@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../presentation/state/auth/auth_cubit.dart';
+import '../../presentation/state/auth/auth_state.dart';
 import '../../data/repositories/card_repository.dart';
 import '../../data/repositories/dictionary_repository.dart';
+import '../../presentation/screens/auth/forgot_password_screen.dart';
+import '../../presentation/screens/auth/login_screen.dart';
+import '../../presentation/screens/auth/register_screen.dart';
 import '../../presentation/screens/decks/card_editor_screen.dart';
 import '../../presentation/screens/decks/deck_detail_screen.dart';
 import '../../presentation/screens/decks/deck_list_screen.dart';
@@ -25,6 +32,44 @@ class AppRoutes {
   static const review = '/review';
   static const settings = '/settings';
   static const licenses = '/settings/licenses';
+  static const login = '/login';
+  static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const authLoading = '/auth-loading';
+}
+
+class AuthRouterRefresh extends ChangeNotifier {
+  AuthRouterRefresh(Stream<AuthState> states) {
+    _subscription = states.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<AuthState> _subscription;
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
+}
+
+String? authRedirect({required AuthStatus status, required String location}) {
+  const publicRoutes = {
+    AppRoutes.login,
+    AppRoutes.register,
+    AppRoutes.forgotPassword,
+  };
+  final isPublicRoute = publicRoutes.contains(location);
+
+  if (status == AuthStatus.unknown) {
+    if (isPublicRoute) return null;
+    return location == AppRoutes.authLoading ? null : AppRoutes.authLoading;
+  }
+  if (status == AuthStatus.unauthenticated) {
+    if (location == AppRoutes.authLoading) return AppRoutes.login;
+    return isPublicRoute ? null : AppRoutes.login;
+  }
+  if (isPublicRoute || location == AppRoutes.authLoading) return AppRoutes.home;
+  return null;
 }
 
 /// A pushed screen fades in while sliding a little from the right. Instant
@@ -54,7 +99,11 @@ Page<void> _page(BuildContext context, GoRouterState state, Widget child) {
   );
 }
 
-GoRouter buildRouter() {
+GoRouter buildRouter(
+  AuthCubit authCubit, {
+  required AuthRouterRefresh refreshListenable,
+  String? initialLocation,
+}) {
   StatefulShellBranch branch(
     String path,
     GoRouterWidgetBuilder builder, [
@@ -64,8 +113,37 @@ GoRouter buildRouter() {
   );
 
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: initialLocation ?? AppRoutes.home,
+    refreshListenable: refreshListenable,
+    redirect: (_, state) => authRedirect(
+      status: authCubit.state.status,
+      location: state.matchedLocation,
+    ),
     routes: [
+      GoRoute(
+        path: AppRoutes.authLoading,
+        builder: (_, _) => const Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Đang kiểm tra phiên đăng nhập…'),
+              ],
+            ),
+          ),
+        ),
+      ),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (_, _) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (_, _) => const ForgotPasswordScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(navigationShell: shell),
         branches: [

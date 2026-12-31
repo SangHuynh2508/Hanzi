@@ -7,6 +7,8 @@ import '../../../data/repositories/deck_repository.dart';
 import '../../../data/repositories/review_repository.dart';
 import '../../../data/repositories/stats_repository.dart';
 import '../../state/home/home_cubit.dart';
+import '../../state/sync/sync_cubit.dart';
+import '../../state/sync/sync_state.dart';
 
 /// Trang chủ theo Figma: "Hôm nay", số thẻ cần ôn, nút ôn, mục lục bộ từ.
 class HomeScreen extends StatelessWidget {
@@ -77,6 +79,17 @@ class _HomeViewState extends State<_HomeView> {
         ),
         // D6 đặt biểu tượng đồng bộ trước nút này.
         actions: [
+          BlocBuilder<SyncCubit, SyncState>(
+            builder: (context, sync) => IconButton(
+              tooltip: sync.statusLabel,
+              onPressed: () => context.read<SyncCubit>().syncNow(),
+              icon: Badge(
+                isLabelVisible: sync.pendingCount > 0,
+                label: Text('${sync.pendingCount}'),
+                child: Icon(_syncIcon(sync.status)),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Cài đặt',
             icon: const Icon(Icons.settings_outlined),
@@ -152,6 +165,14 @@ class _HomeViewState extends State<_HomeView> {
     );
   }
 }
+
+IconData _syncIcon(SyncStatus status) => switch (status) {
+  SyncStatus.idle => Icons.cloud_outlined,
+  SyncStatus.syncing => Icons.sync,
+  SyncStatus.ok => Icons.cloud_done_outlined,
+  SyncStatus.offline => Icons.cloud_off_outlined,
+  SyncStatus.error => Icons.cloud_off_outlined,
+};
 
 /// Tên bộ ........ số đến hạn
 class _TocRow extends StatelessWidget {
