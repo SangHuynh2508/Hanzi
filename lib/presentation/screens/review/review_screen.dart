@@ -37,10 +37,22 @@ class _ReviewScreenState extends State<ReviewScreen> {
     deckId: widget.deckId,
     quiz: QuizBuilder(context.read<DictionaryRepository>()),
   );
+  late final SyncCubit _sync;
   bool _started = false;
 
   @override
+  void initState() {
+    super.initState();
+    _sync = context.read<SyncCubit>();
+  }
+
+  @override
   void dispose() {
+    // Thoát giữa phiên: các thẻ đã chấm cũng cần được đẩy lên.
+    final session = _cubit.state;
+    if (session.done > 0 && session.status != ReviewStatus.finished) {
+      _sync.onReviewCompleted();
+    }
     _cubit.close();
     super.dispose();
   }
@@ -65,8 +77,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 listenWhen: (previous, current) =>
                     previous.status != ReviewStatus.finished &&
                     current.status == ReviewStatus.finished,
-                listener: (context, _) =>
-                    context.read<SyncCubit>().onReviewCompleted(),
+                listener: (_, _) => _sync.onReviewCompleted(),
                 builder: (context, st) => switch (st.status) {
                   ReviewStatus.loading => const LinearProgressIndicator(),
                   ReviewStatus.empty => _Empty(onDone: _leave),

@@ -17,10 +17,13 @@ class SyncState extends Equatable {
   final bool isSigningOut;
   final String? errorMessage;
 
+  /// The last sync succeeded and nothing has changed since.
+  bool get isSynced => status == SyncStatus.ok && pendingCount == 0;
+
   String get statusLabel => switch (status) {
     SyncStatus.idle => 'Sẵn sàng',
     SyncStatus.syncing => 'Đang đồng bộ',
-    SyncStatus.ok => 'Đã đồng bộ',
+    SyncStatus.ok => isSynced ? 'Đã đồng bộ' : 'Chưa đồng bộ',
     SyncStatus.offline => 'Không có kết nối mạng',
     SyncStatus.error => 'Đồng bộ thất bại',
   };

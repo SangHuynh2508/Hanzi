@@ -86,6 +86,25 @@ void main() {
     },
   );
 
+  test('pending count follows local changes and drops after a sync', () async {
+    final counts = <int>[];
+    final subscription = sync.watchPendingCount().listen(counts.add);
+    await pumpEventQueue();
+    await _insertDeck(db, updatedAt: created);
+    await pumpEventQueue();
+    await _insertCard(db, updatedAt: created);
+    await pumpEventQueue();
+    await _insertLog(db, id: 'log-1', reviewedAt: created);
+    await pumpEventQueue();
+    expect(counts, [0, 1, 2, 3]);
+
+    await sync.syncNow();
+    await pumpEventQueue();
+
+    expect(counts.last, 0);
+    await subscription.cancel();
+  });
+
   test(
     'pulls newer remote records and settings, preserving newer local rows',
     () async {
