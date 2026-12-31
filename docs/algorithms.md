@@ -42,7 +42,7 @@ I = round(S / F · (r^(−1/w20) − 1)), tối thiểu 1 ngày. Với r = 0.9 t
 **Câu hỏi**: nghỉ N ngày rồi quay lại, thẻ đến hạn nhiều hơn K lượt/ngày thì ôn thẻ nào trước? Code: `research/sim/`.
 
 **Ba cách xếp** (`strategies.py`, hoà nhau thì thẻ có hạn sớm hơn trước, rồi tới id nhỏ hơn)
-- Theo hạn: `due` tăng dần (app đang dùng).
+- Theo hạn: `due` tăng dần (app dùng khi không dồn bài).
 - R thấp nhất: R tăng dần.
 - Tăng S nhiều nhất: `R·S'(Good) + (1−R)·S'(Again) − S` giảm dần.
 
@@ -65,6 +65,8 @@ I = round(S / F · (r^(−1/w20) − 1)), tối thiểu 1 ngày. Với r = 0.9 t
 - Chỗ khác biệt rõ nhất là nghỉ 7 ngày, 50 lượt/ngày: R thấp nhất hơn vài từ. Phần hơn này gần bằng số từ mới học thêm được (cột `learned`), không phải do nhớ từ cũ tốt hơn.
 - Vài chênh lệch ở K = 100 có khoảng tin cậy không chứa 0 nhưng chỉ dưới nửa từ, không có ý nghĩa thực tế.
 - Nghỉ bao lâu và học bao nhiêu lượt mỗi ngày ảnh hưởng lớn hơn nhiều so với cách xếp.
+
+**Chạy lại (C6, 31/12/2026)**: cả 360 lượt mô phỏng cho CSV và hình giống hệt bản đã lưu.
 
 **Trong app**: khi số thẻ đến hạn vượt giới hạn trong ngày, `ReviewQueueBuilder` xếp theo R thấp nhất: có một kịch bản hơn rõ, các kịch bản khác kém không quá 0,3 từ. Không dồn bài thì vẫn theo hạn.
 

@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C1, C3, C4, C5 xong (leader làm thay; bảng C5 chờ leader đọc duyệt trước khi vào báo cáo); C2: đủ âm Hán-Việt và nghĩa Việt cho HSK 1–6, còn cần người soát lại; C6, C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C1, C3, C4, C5 xong (leader làm thay; bảng C5 chờ leader đọc duyệt trước khi vào báo cáo); C2: đủ âm Hán-Việt và nghĩa Việt cho HSK 1–6, còn cần người soát lại; C6 xong (giữ `lowestR`); C7: có báo cáo nháp, kịch bản test tay, dàn ý slide; còn test trên điện thoại thật, slide, video. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -752,7 +752,7 @@ docs/algorithms.md  docs/test-cases.md
 ### Task C2: Soát CSV nghĩa Việt và Hán-Việt (tuần 1–4, mỗi tuần 1–2 cấp HSK)
 
 - [ ] Ly xuất danh sách từ HSK n kèm nghĩa CVDICT và Hán-Việt tự ghép; Nhi sửa trong Excel, lưu UTF-8 vào `tools/overrides/*.csv`.
-- [ ] Ưu tiên: từ thiếu nghĩa Việt, chữ có nhiều âm Hán-Việt, nghĩa máy dịch sai rõ ràng.
+- [ ] Ưu tiên: từ thiếu nghĩa Việt, chữ có nhiều âm Hán-Việt, nghĩa máy dịch sai rõ ràng. (Đã xong nghĩa thiếu và âm Hán-Việt; nghĩa CVDICT chưa soát từng từ.)
 - [ ] Mỗi cấp một commit `chore(data): curate HSK n meanings and Han-Viet`.
 
 ### Task C3: SM-2 (tuần 3)
@@ -787,9 +787,9 @@ docs/algorithms.md  docs/test-cases.md
 
 ### Task C6: Chạy mô phỏng và chọn chiến lược thắng (tuần 5–6)
 
-- [ ] Chạy script lưới của L12; vẽ: tổng R ngày 90 theo chiến lược, số ngày hết dồn bài, đường lượt ôn theo ngày.
-- [ ] Kết luận chiến lược thắng (theo tổng R ngày 90, xét thêm số ngày hết dồn bài) → báo leader cho L13.
-- [ ] Commit `docs(research): backlog simulation results`.
+- [x] Chạy script lưới của L12; vẽ: tổng R ngày 90 theo chiến lược, số ngày hết dồn bài, đường lượt ôn theo ngày.
+- [x] Kết luận chiến lược thắng (theo tổng R ngày 90, xét thêm số ngày hết dồn bài) → báo leader cho L13.
+- [x] Commit `docs(research): backlog simulation results`.
 
 ### Task C7: Tài liệu, test tay, báo cáo (tuần 2–10)
 
