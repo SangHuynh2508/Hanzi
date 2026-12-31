@@ -145,6 +145,7 @@ class SyncCubit extends Cubit<SyncState> {
       await repository?.clearLocalUserData();
       await authRepository.signOut();
       _uid = null;
+      _signingOut = false;
       _logoutPromptOpen = false;
       if (!isClosed) {
         emit(

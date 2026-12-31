@@ -197,6 +197,20 @@ void main() {
     },
   );
 
+  test('sync works again after signing out and back in', () async {
+    await signIn();
+    await cubit.prepareSignOut();
+    // Firebase may report the sign-out only after signOut() has returned.
+    expect(await cubit.confirmSignOut(), isTrue);
+    uids.add(null);
+    await Future<void>.delayed(Duration.zero);
+    clearInteractions(repository);
+
+    await signIn();
+
+    verify(() => repository.syncNow()).called(1);
+  });
+
   test('close cancels authentication and connectivity listeners', () async {
     await signIn();
     await cubit.close();

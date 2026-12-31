@@ -58,6 +58,20 @@ void main() {
     verifyNever(() => notifications.scheduleDailyReminder(any()));
   });
 
+  test('follows a reminder that sync or sign-out changes', () async {
+    await cubit.ready;
+    // Written by the database side, not through the cubit.
+    await r.settings.save((await r.settings.current()).withReminder(420));
+    await pumpEventQueue();
+    verify(() => notifications.scheduleDailyReminder(420)).called(1);
+    expect(cubit.state.reminderMinutes, 420);
+
+    await r.app.clearUserData();
+    await pumpEventQueue();
+    verify(() => notifications.cancelReminder()).called(1);
+    expect(cubit.state.reminderMinutes, isNull);
+  });
+
   test('quick successive changes are all kept', () async {
     await Future.wait([
       cubit.setNewPerDay(11),
