@@ -77,4 +77,28 @@ I = round(S / F · (r^(−1/w20) − 1)), tối thiểu 1 ngày. Với r = 0.9 t
 
 ## SM-2 (C)
 
+Thuật toán của Wozniak (SuperMemo, 1990), làm mốc để so với FSRS. Code: `research/srs/sm2.py`, đối chiếu với [bài gốc](https://super-memory.com/english/ol/sm2.htm) và [mã nguồn của tác giả](https://super-memory.com/english/ol/sm2source.htm).
+
+**Ba biến của một thẻ**
+- **EF – easiness factor**: thẻ dễ cỡ nào, bắt đầu 2,5, không bao giờ dưới 1,3.
+- **n**: số lần nhớ liên tiếp.
+- **I**: khoảng cách tới lần ôn sau (ngày).
+
+**Mỗi lần ôn** người học tự chấm q từ 0 đến 5. Nút trong app đổi thành: Again → 1, Hard → 3, Good → 4, Easy → 5.
+- Nhớ (q ≥ 3): I = 1 ở lần đầu, 6 ở lần hai, sau đó I = I trước × EF, làm tròn.
+- Quên (q < 3): n về 0, I về 1 ngày, học lại từ đầu.
+- Sau đó EF' = EF + 0,1 − (5 − q)·(0,08 + (5 − q)·0,02). Tức là Easy +0,1; Good giữ nguyên; Hard −0,14; Again −0,54.
+
+**Ví dụ** ba lần Easy: I = 1, 6, rồi 6 × 2,7 = 16,2 → 16 ngày. EF dùng để nhân là EF **trước** lần ôn đó (2,7), sau lần ôn mới thành 2,8.
+
+**Chỗ phải tự quyết**
+- Khi quên, bài viết gốc nói giữ nguyên EF nhưng mã nguồn của tác giả vẫn giảm EF. Nhóm theo mã nguồn, giống srs-benchmark.
+- SM-2 không dự đoán xác suất nhớ. Để so được với FSRS và HLR, nhóm giả định nhớ 90% đúng ngày hẹn và quên theo hàm mũ: p = 0,9^(t / I). Đây là giả định của nhóm, không thuộc SM-2, nên sai số đo được là của cả SM-2 lẫn giả định này.
+- Khoảng cách tối đa 36500 ngày, giống py-fsrs.
+
+**Khác FSRS**
+- SM-2 chỉ nhìn điểm chấm, không nhìn thực tế đã nghỉ bao lâu: ôn trễ 30 ngày mà vẫn nhớ thì I tính ra y như ôn đúng hẹn. FSRS thì tăng S nhiều hơn vì R lúc đó thấp.
+- Mọi thẻ đều bắt đầu 1 rồi 6 ngày, dù lần đầu bấm Hard hay Easy.
+- Không đặt được mức ghi nhớ mong muốn.
+
 ## HLR (C)
