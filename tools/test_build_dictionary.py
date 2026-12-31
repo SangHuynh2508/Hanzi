@@ -3,10 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from build_dictionary import _word_han_viet, hsk_rows, vietnamese_meanings
+from build_dictionary import _character_readings, _word_han_viet, hsk_rows, vietnamese_meanings
 from dictionary_common import (
     load_cedict,
     load_cvdict,
+    load_hanviet,
     load_hsk,
     normalize_vi,
     numbered_to_marked,
@@ -113,10 +114,28 @@ class DictionaryCommonTests(unittest.TestCase):
         thing = [row("東西", "dong1 xi1", "east and west"), row("東西", "dong1 xi5", "thing")]
         self.assertEqual(picked("东西", thing), [("東西", "dong1xi5")])
 
-    def test_incomplete_han_viet_is_left_blank(self) -> None:
-        readings = {"京": "kinh", "學": "học", "生": "sinh"}
-        self.assertEqual(_word_han_viet("北京", "北京", readings, {}), "")
-        self.assertEqual(_word_han_viet("学生", "學生", readings, {}), "học sinh")
+    def test_han_viet_follows_pinyin(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "hanviet.csv"
+            source.write_text(
+                "char,hanviet,pinyin\n長,['trường'],chang2\n長,['trưởng'],zhang3\n"
+                "子,\"['tử', 'tý']\",zi3\n學,['học'],*\n京,['kinh'],*\n丫,[],*\n女,['nữ'],nu:3\n",
+                encoding="utf-8",
+            )
+            readings = load_hanviet(source)
+
+        def read(simplified: str, traditional: str, pinyin: str) -> str:
+            return _word_han_viet(simplified, traditional, pinyin_key(pinyin), readings, {})
+
+        self.assertEqual(read("学长", "學長", "xue2 zhang3"), "học trưởng")
+        self.assertEqual(read("长", "長", "chang2"), "trường")
+        self.assertEqual(read("女子", "女子", "nü3 zi5"), "nữ tử")  # neutral tone
+        self.assertEqual(read("长", "長", "zhang4"), "trưởng")  # nearest sound
+        self.assertEqual(read("长", "長", "ke1"), "trường")  # unknown: first listed
+        self.assertEqual(read("丫", "丫", "ya5"), "")  # listed without a reading
+        # 北 is not in this list: must not become just "kinh".
+        self.assertEqual(read("北京", "北京", "Bei3 jing1"), "")
+        self.assertEqual(_character_readings("长", readings, {"长": ("長",)}), "trường, trưởng")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import csv
 import gzip
 import json
@@ -267,18 +268,25 @@ def load_overrides(path: Path, expected_fields: tuple[str, ...], key_fields: tup
     return result
 
 
-def load_unihan(path: Path) -> tuple[dict[str, str], dict[str, tuple[str, ...]]]:
-    readings: dict[str, str] = {}
+def load_hanviet(path: Path) -> dict[str, dict[str, list[str]]]:
+    """Hán-Việt readings: traditional character -> pinyin syllable -> readings.
+
+    "*" stands for every pinyin of the character.
+    """
+    result: dict[str, dict[str, list[str]]] = {}
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            pinyin = row["pinyin"]
+            key = pinyin if pinyin == "*" else pinyin_key(pinyin)
+            if values := ast.literal_eval(row["hanviet"]):
+                result.setdefault(row["char"], {})[key] = values
+    return result
+
+
+def load_variants(path: Path) -> dict[str, tuple[str, ...]]:
+    """Traditional and simplified forms of each character (Unihan)."""
     variants: dict[str, list[str]] = {}
     with zipfile.ZipFile(path) as archive:
-        with archive.open("Unihan_Readings.txt") as source:
-            for raw in source:
-                line = raw.decode("utf-8").rstrip("\r\n")
-                if not line or line.startswith("#"):
-                    continue
-                fields = line.split("\t")
-                if len(fields) == 3 and fields[1] == "kVietnamese":
-                    readings[chr(int(fields[0][2:], 16))] = fields[2].strip()
         with archive.open("Unihan_Variants.txt") as source:
             for raw in source:
                 line = raw.decode("utf-8").rstrip("\r\n")
@@ -293,7 +301,7 @@ def load_unihan(path: Path) -> tuple[dict[str, str], dict[str, tuple[str, ...]]]
                     variants.setdefault(character, []).extend(equivalents)
                     for equivalent in equivalents:
                         variants.setdefault(equivalent, []).append(character)
-    return readings, {key: tuple(dict.fromkeys(value)) for key, value in variants.items()}
+    return {key: tuple(dict.fromkeys(value)) for key, value in variants.items()}
 
 
 def load_reading_counts(path: Path) -> dict[str, dict[str, int]]:
@@ -308,11 +316,6 @@ def load_reading_counts(path: Path) -> dict[str, dict[str, int]]:
                     for reading, count in re.findall(r"([^\s(]+)\((\d+)\)", fields[2])
                 }
     return counts
-
-
-def first_reading(value: str) -> str:
-    """Use the first kVietnamese value as specified by the project design."""
-    return next((part for part in re.split(r"[;,\s]+", value.strip()) if part), "")
 
 
 def load_hanzi(path: Path) -> dict[str, dict[str, str]]:

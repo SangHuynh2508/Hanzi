@@ -11,17 +11,18 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
+from typing import Iterable
 
 from dictionary_common import (
-    first_reading,
     is_hanzi,
     load_cedict,
     load_cvdict,
+    load_hanviet,
     load_hanzi,
     load_hsk,
     load_overrides,
     load_reading_counts,
-    load_unihan,
+    load_variants,
     normalize_vi,
     numbered_to_marked,
     pinyin_key,
@@ -122,6 +123,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cvdict", type=Path, default=ROOT / "tools/raw/cvdict/CVDICT.u8")
     parser.add_argument("--hsk", type=Path, default=ROOT / "tools/raw/hsk/complete.json")
     parser.add_argument("--unihan", type=Path, default=ROOT / "tools/raw/unihan/Unihan.zip")
+    parser.add_argument("--hanviet", type=Path, default=ROOT / "tools/raw/hanviet/hanviet.csv")
     parser.add_argument(
         "--makemeahanzi",
         type=Path,
@@ -153,6 +155,7 @@ def parse_args() -> argparse.Namespace:
         "cvdict",
         "hsk",
         "unihan",
+        "hanviet",
         "makemeahanzi",
     ):
         path = getattr(args, argument)
@@ -308,49 +311,59 @@ def read_entries(args: argparse.Namespace) -> tuple[
     )
 
 
+def _readings_of(
+    characters: Iterable[str], readings: dict[str, dict[str, list[str]]]
+) -> dict[str, list[str]]:
+    """The first of these forms that the Hán-Việt list knows."""
+    return next((readings[c] for c in characters if c in readings), {})
+
+
 def _word_han_viet(
     simplified: str,
     traditional: str,
-    readings: dict[str, str],
+    key: str,
+    readings: dict[str, dict[str, list[str]]],
     variants: dict[str, tuple[str, ...]],
 ) -> str:
-    simplified_chars = list(simplified)
-    traditional_chars = list(traditional)
+    """Reads each character by its pinyin in this word: 长 trường or trưởng."""
+    syllables = re.findall(r"[a-z]+[1-5]", key)
+    if len(syllables) != len(simplified) or len(traditional) != len(simplified):
+        syllables = [""] * len(simplified)
+        traditional = traditional if len(traditional) == len(simplified) else simplified
     parts: list[str] = []
-    for index, character in enumerate(simplified_chars):
-        reading = first_reading(readings.get(character, ""))
-        if not reading and index < len(traditional_chars):
-            reading = first_reading(readings.get(traditional_chars[index], ""))
-        if not reading:
-            for equivalent in variants.get(character, ()):
-                reading = first_reading(readings.get(equivalent, ""))
-                if reading:
-                    break
-        if reading:
-            parts.append(reading.lower())
-        elif is_hanzi(character):
+    for character, original, syllable in zip(simplified, traditional, syllables):
+        if not is_hanzi(character):
+            continue
+        by_pinyin = _readings_of((original, character, *variants.get(character, ())), readings)
+        if not by_pinyin:
             return ""  # 北京 must not become just "kinh"; hanviet.csv fills it in
+        same_sound = (v for k, v in by_pinyin.items() if k[:-1] == syllable[:-1])
+        found = by_pinyin.get(syllable) or next(same_sound, None) or next(iter(by_pinyin.values()))
+        parts.append(found[0])
     return " ".join(parts)
+
+
+def _character_readings(
+    character: str,
+    readings: dict[str, dict[str, list[str]]],
+    variants: dict[str, tuple[str, ...]],
+) -> str:
+    by_pinyin = _readings_of((character, *variants.get(character, ())), readings)
+    return ", ".join(dict.fromkeys(value for values in by_pinyin.values() for value in values))
 
 
 def _character_row(
     character: str,
-    unihan_readings: dict[str, str],
+    hanviet: dict[str, dict[str, list[str]]],
     variants: dict[str, tuple[str, ...]],
     hanzi_source: dict[str, dict[str, str]],
 ) -> tuple[str, str, str, str, str]:
     info = hanzi_source.get(character)
     if info is None:
         info = next((hanzi_source[candidate] for candidate in variants.get(character, ()) if candidate in hanzi_source), {})
-    readings = unihan_readings.get(character, "")
-    if not readings:
-        readings = next(
-            (unihan_readings[candidate] for candidate in variants.get(character, ()) if candidate in unihan_readings),
-            "",
-        )
     return (
         character,
-        readings,
+        _character_readings(character, hanviet, variants),
         str(info.get("radical", "")),
         str(info.get("decomposition", "")),
         str(info.get("meaning", "")),
@@ -368,7 +381,8 @@ def build(args: argparse.Namespace) -> None:
         missing_vi,
         hanviet_overrides,
     ) = read_entries(args)
-    unihan_readings, variants = load_unihan(args.unihan)
+    hanviet = load_hanviet(args.hanviet)
+    variants = load_variants(args.unihan)
     hanzi_source = load_hanzi(args.makemeahanzi)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -391,7 +405,7 @@ def build(args: argparse.Namespace) -> None:
             pinyin = str(entry["pinyin"])
             pkey = str(entry["pinyin_key"])
             han_viet = hanviet_overrides.get((simplified,)) or _word_han_viet(
-                simplified, traditional, unihan_readings, variants
+                simplified, traditional, pkey, hanviet, variants
             )
             if not han_viet:
                 missing_hanviet.add(simplified)
@@ -427,7 +441,7 @@ def build(args: argparse.Namespace) -> None:
             }
         )
         character_rows = [
-            _character_row(character, unihan_readings, variants, hanzi_source)
+            _character_row(character, hanviet, variants, hanzi_source)
             for character in characters
         ]
         connection.executemany("INSERT INTO hanzi VALUES (?, ?, ?, ?, ?)", character_rows)
@@ -453,7 +467,7 @@ def build(args: argparse.Namespace) -> None:
         simplified
         for simplified, record in hsk.items()
         if (simplified,) not in hanviet_overrides
-        and not _word_han_viet(simplified, str(record["traditional"]), unihan_readings, variants)
+        and not _word_han_viet(simplified, str(record["traditional"]), str(record["pinyin_key"]), hanviet, variants)
     }
     missing_character_readings = sum(1 for row in character_rows if not row[1])
     print(f"Built: {args.output}")
@@ -464,10 +478,10 @@ def build(args: argparse.Namespace) -> None:
     print(f"HSK simplified entries missing a matching Vietnamese source/override: {len(missing_vi):,}")
     for simplified in sorted(missing_vi):
         print(f"  missing meaning_vi: {simplified}")
-    print(f"HSK words with incomplete Unihan Hán-Việt (override CSV needed): {len(missing_hsk_hanviet):,}")
+    print(f"HSK words with incomplete Hán-Việt (override CSV needed): {len(missing_hsk_hanviet):,}")
     for simplified in sorted(missing_hsk_hanviet, key=lambda word: (hsk[word]["hsk_level"], word)):
         print(f"  missing Hán-Việt override: {simplified} (HSK {hsk[simplified]['hsk_level']})")
-    print(f"Hanzi characters without Unihan kVietnamese (including variant fallback): {missing_character_readings:,}")
+    print(f"Hanzi characters without a Hán-Việt reading: {missing_character_readings:,}")
     print(f"Full-dictionary entries with no Hán-Việt reading: {len(missing_hanviet):,}")
     print(f"SQLite size: {size:,} bytes; integrity_check: ok")
     if size > 40_000_000:
@@ -477,6 +491,7 @@ def build(args: argparse.Namespace) -> None:
         ("CVDICT", args.cvdict),
         ("HSK", args.hsk),
         ("Unihan", args.unihan),
+        ("Han-Viet", args.hanviet),
         ("Make Me a Hanzi", args.makemeahanzi),
     ):
         print(f"SHA256 {name}: {sha256(path)}")
