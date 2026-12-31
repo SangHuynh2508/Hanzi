@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C1–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C3 xong (leader làm thay); C1, C2, C4–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -108,6 +108,10 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 - `simulate` trả thêm `learned` (số thẻ đã học). `days_to_clear_backlog` là `None` nếu tới cuối vẫn chưa hết, `0` nếu không nghỉ.
 - Hình và CSV cho C6 đã có trong `research/figures/`; Nhi chạy lại bằng `research/sim/simulate.py`, đọc kết quả ở mục "Mô phỏng dồn bài" trong `docs/algorithms.md`.
 - Test Python dùng `unittest`, chưa chạy trong CI.
+
+**SM-2 (C3)**
+- `SM2State` là dataclass bất biến; `t` và `interval` tính bằng ngày. Đổi rating sang q bằng `QUALITY` trong `research/srs/sm2.py`.
+- Quên thì EF cũng giảm (theo mã nguồn của tác giả và srs-benchmark, khác bài viết gốc). srs-benchmark đổi Again → 2, còn kế hoạch của nhóm là Again → 1, nên số ở C5 sẽ lệch một chút.
 
 **Xếp thẻ khi dồn bài, replay (L13)**
 - App dùng `QueueStrategy.lowestR` khi số thẻ đến hạn > `kDailyLimit` (200), còn lại là `byDue`; `ReviewQueueBuilder.build` tự xét điều kiện này. Leader chốt trước C6 vì ba cách gần như hoà. C6 kết luận khác thì đổi một chỗ trong `ReviewRepository.todayQueue`.
@@ -751,7 +755,7 @@ docs/algorithms.md  docs/test-cases.md
 
 **Test cases:** chuỗi q = 5,5,5 với EF đầu 2.5 → interval 1, 6, rồi 6 × EF (EF sau mỗi lần cộng 0.1 theo công thức gốc; tự tính tay, ghi rõ phép tính trong comment của test); q < 3 → interval về 1, giữ lần đếm như công thức gốc; EF không xuống dưới 1.3.
 
-- [ ] Test → đỏ → cài → xanh → commit `feat(research): SM-2 baseline`.
+- [x] Test → đỏ → cài → xanh → commit `feat(research): SM-2 baseline`.
 
 ### Task C4: HLR (tuần 4, leader hỗ trợ)
 
