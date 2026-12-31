@@ -123,6 +123,9 @@ class DictionaryCommonTests(unittest.TestCase):
                 encoding="utf-8",
             )
             readings = load_hanviet(source)
+            corrections = Path(directory) / "corrections.csv"
+            corrections.write_text("char,pinyin,hanviet\n長,chang2,['tràng']\n", encoding="utf-8")
+            corrected = load_hanviet(source, corrections)
 
         def read(simplified: str, traditional: str, pinyin: str) -> str:
             return _word_han_viet(simplified, traditional, pinyin_key(pinyin), readings, {})
@@ -133,6 +136,8 @@ class DictionaryCommonTests(unittest.TestCase):
         self.assertEqual(read("长", "長", "zhang4"), "trưởng")  # nearest sound
         self.assertEqual(read("长", "長", "ke1"), "trường")  # unknown: first listed
         self.assertEqual(read("丫", "丫", "ya5"), "")  # listed without a reading
+        # A correction replaces only that character and pinyin.
+        self.assertEqual(corrected["長"], {"chang2": ["tràng"], "zhang3": ["trưởng"]})
         # 北 is not in this list: must not become just "kinh".
         self.assertEqual(read("北京", "北京", "Bei3 jing1"), "")
         self.assertEqual(_character_readings("长", readings, {"长": ("長",)}), "trường, trưởng")

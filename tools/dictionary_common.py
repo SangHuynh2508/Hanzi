@@ -268,18 +268,19 @@ def load_overrides(path: Path, expected_fields: tuple[str, ...], key_fields: tup
     return result
 
 
-def load_hanviet(path: Path) -> dict[str, dict[str, list[str]]]:
+def load_hanviet(*paths: Path) -> dict[str, dict[str, list[str]]]:
     """Hán-Việt readings: traditional character -> pinyin syllable -> readings.
 
-    "*" stands for every pinyin of the character.
+    "*" stands for every pinyin of the character. Later files win.
     """
     result: dict[str, dict[str, list[str]]] = {}
-    with path.open(encoding="utf-8-sig", newline="") as source:
-        for row in csv.DictReader(source):
-            pinyin = row["pinyin"]
-            key = pinyin if pinyin == "*" else pinyin_key(pinyin)
-            if values := ast.literal_eval(row["hanviet"]):
-                result.setdefault(row["char"], {})[key] = values
+    for path in paths:
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            for row in csv.DictReader(source):
+                pinyin = row["pinyin"]
+                key = pinyin if pinyin == "*" else pinyin_key(pinyin)
+                if values := ast.literal_eval(row["hanviet"]):
+                    result.setdefault(row["char"], {})[key] = values
     return result
 
 

@@ -135,6 +135,11 @@ def parse_args() -> argparse.Namespace:
         default=ROOT / "tools/overrides/meaning_vi.csv",
     )
     parser.add_argument(
+        "--hanviet-char-overrides",
+        type=Path,
+        default=ROOT / "tools/overrides/hanviet_chars.csv",
+    )
+    parser.add_argument(
         "--hanviet-overrides",
         type=Path,
         default=ROOT / "tools/overrides/hanviet.csv",
@@ -381,7 +386,7 @@ def build(args: argparse.Namespace) -> None:
         missing_vi,
         hanviet_overrides,
     ) = read_entries(args)
-    hanviet = load_hanviet(args.hanviet)
+    hanviet = load_hanviet(args.hanviet, args.hanviet_char_overrides)
     variants = load_variants(args.unihan)
     hanzi_source = load_hanzi(args.makemeahanzi)
 
