@@ -11,7 +11,7 @@ Máy thử: MuMu là máy ảo Android 15 trên máy leader. Điện thoại th�
 | A1 | Đăng ký bằng email mới, mật khẩu nhập lại khớp | Vào Trang chủ, tài khoản mới chưa có bộ nào | Chưa chạy | |
 | A2 | Đăng ký với hai mật khẩu khác nhau | Báo lỗi ở ô nhập lại, không gửi đi | Chưa chạy | |
 | A3 | Đăng nhập sai mật khẩu | Báo lỗi tiếng Việt, vẫn ở màn đăng nhập | Chưa chạy | |
-| A4 | Đăng nhập, tắt hẳn app, mở lại | Vào thẳng Trang chủ | Chưa chạy | |
+| A4 | Đăng nhập, tắt hẳn app, mở lại | Vào thẳng Trang chủ | Đạt trên MuMu | 31/12/2026 |
 
 ## Bộ từ và thẻ
 
@@ -26,8 +26,8 @@ Máy thử: MuMu là máy ảo Android 15 trên máy leader. Điện thoại th�
 
 | # | Bước | Kết quả mong đợi | Kết quả thực tế | Ngày |
 |---|---|---|---|---|
-| T1 | Tìm lần lượt `学生`, `xuesheng`, `học sinh` | Cả ba đều ra 学生, âm HỌC SINH | Chưa chạy | |
-| T2 | Mở 你, 长城, 校长 | NHĨ, TRƯỜNG THÀNH, HIỆU TRƯỞNG | Chưa chạy | |
+| T1 | Tìm lần lượt `学生`, `xuesheng`, `học sinh` | Cả ba đều ra 学生, âm HỌC SINH | MuMu: `xuesheng` ra 学生, HỌC SINH; hai cách còn lại chưa chạy | 31/12/2026 |
+| T2 | Mở 你, 长城, 校长 | NHĨ, TRƯỜNG THÀNH, HIỆU TRƯỞNG | Đạt trên MuMu (mở 你好 thay cho 你). Lần đầu ra NỄ HẢO, đã sửa ở PR 21 | 31/12/2026 |
 | T3 | Ở chi tiết từ bấm Nghe phát âm | Nghe đúng tiếng Trung | Chưa chạy | |
 | T4 | Thêm vào bộ… → chọn bộ | Có thông báo đã thêm; thẻ nằm trong bộ đó | Chưa chạy | |
 
@@ -47,7 +47,7 @@ Máy thử: MuMu là máy ảo Android 15 trên máy leader. Điện thoại th�
 | S1 | Ôn vài thẻ rồi mở Thống kê | Chuỗi ngày và biểu đồ dự báo thay đổi | Chưa chạy | |
 | S2 | Cài đặt → Giao diện → Tối, mở lại app | Nền tối được giữ | Chưa chạy | |
 | S3 | Đổi Từ mới mỗi ngày | Số thẻ mới ở Trang chủ đổi theo | Chưa chạy | |
-| S4 | Mở Nguồn dữ liệu và giấy phép | Có đủ sáu nguồn, gồm hanviet-pinyin-wordlist | Chưa chạy | |
+| S4 | Mở Nguồn dữ liệu và giấy phép | Có đủ sáu nguồn, gồm hanviet-pinyin-wordlist | Đạt trên MuMu | 31/12/2026 |
 
 ## Nhắc ôn
 

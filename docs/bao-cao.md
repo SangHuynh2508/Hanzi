@@ -76,7 +76,7 @@ App có hai file SQLite tách rời:
 
 Quan hệ: một người dùng có nhiều bộ, một bộ có nhiều thẻ, một thẻ có nhiều lượt ôn. Thẻ chép nội dung từ từ điển nên người dùng sửa được mà không ảnh hưởng từ điển.
 
-**Âm Hán-Việt** phải chọn theo pinyin, vì một chữ có thể có nhiều âm: 长 đọc *cháng* là "trường" (长城, trường thành), đọc *zhǎng* là "trưởng" (校长, hiệu trưởng). Chương trình `tools/build_dictionary.py` tra theo cả chữ và pinyin; 94 từ HSK mà âm tra được không phải âm quen dùng thì ghi đè bằng `tools/overrides/hanviet.csv`. Thiếu âm của một chữ thì app để trống cả từ, không ghép một nửa.
+**Âm Hán-Việt** phải chọn theo pinyin, vì một chữ có thể có nhiều âm: 长 đọc *cháng* là "trường" (长城, trường thành), đọc *zhǎng* là "trưởng" (校长, hiệu trưởng). Chương trình `tools/build_dictionary.py` tra theo cả chữ và pinyin; nguồn có chỗ ghi âm Nôm (冷 "lạnh") hoặc âm ít dùng, nên nhóm sửa 31 mục theo chữ (`tools/overrides/hanviet_chars.csv`) và 41 từ có âm riêng (`tools/overrides/hanviet.csv`). Thiếu âm của một chữ thì app để trống cả từ, không ghép một nửa.
 
 ### 2.4 Đồng bộ
 
