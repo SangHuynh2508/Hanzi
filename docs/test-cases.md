@@ -33,6 +33,8 @@ Chưa ghi nhận các phép thử Console này là đã chạy.
 - SyncCubit kích hoạt đồng bộ lúc khởi động, resume, mạng trở lại, hoàn tất ôn và thao tác thủ công; các yêu cầu không chạy chồng.
 - Trạng thái đồng bộ được ánh xạ ra nhãn tiếng Việt; Trang chủ hiển thị trạng thái và Cài đặt có nút đồng bộ thủ công.
 - Log ôn mới kéo về được replay theo lịch sử của thẻ, không nhân đôi log; cập nhật lịch thẻ replay được đẩy lại.
+- Hai máy (hai DB, chung Fake Firestore): đăng nhập máy mới giữ nguyên ngày ôn; máy kia sửa thẻ sau không làm mất lần ôn; ôn một thẻ không tải lại cả bộ sưu tập.
+- Đăng xuất rồi đăng nhập lại vẫn đồng bộ; đăng xuất huỷ thông báo nhắc ôn.
 - Đăng xuất: đồng bộ trước khi hiện xác nhận khi online; Huỷ giữ nguyên dữ liệu; xác nhận bỏ dữ liệu pending chỉ xoá dữ liệu người dùng cục bộ, không xoá Firestore.
 - Đổi tài khoản dọn dữ liệu người dùng cục bộ trước khi đồng bộ tài khoản mới; listener được đóng cùng cubit.
 
