@@ -56,8 +56,9 @@ its release date and retain the SHA-256 printed by the builder when rebuilding.
   `pinyin` để không gộp các phát âm khác nhau. `pinyin_plain` vẫn là `m`.
 - Âm Hán-Việt tra theo chữ phồn thể **và pinyin của chữ đó trong từ** (长城 là
   "trường thành", 校长 là "hiệu trưởng"); nhiều âm thì lấy âm đầu tiên trong nguồn.
-  Không dùng Unihan `kVietnamese` vì lẫn âm Nôm (你 "nể", 年 "nên"). CSV
-  `overrides/hanviet.csv` ghi đè cho những từ mà âm đầu tiên không phải âm quen dùng.
+  Không dùng Unihan `kVietnamese` vì lẫn âm Nôm (你 "nể", 年 "nên"). Sửa âm
+  của một chữ ở `overrides/hanviet_chars.csv` (theo pinyin, áp cho mọi từ); sửa riêng
+  một từ ở `overrides/hanviet.csv`.
   Thiếu âm của một chữ thì để trống cả từ (北京 không thành "kinh"). Radical, decomposition và nghĩa ký tự lấy từ
   Make Me a Hanzi `dictionary.txt`.
 - Bảng được tạo bằng cách chạy nguyên văn `dictionary.drift`, rồi rebuild FTS5.
