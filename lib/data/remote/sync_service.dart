@@ -30,20 +30,21 @@ class SyncService {
     required this.auth,
     required this.connectivity,
     this.clock = const Clock(),
-    SrsScheduler? scheduler,
     FirestoreRequestExecutor? requestExecutor,
-  }) : _scheduler = scheduler ?? SrsScheduler(desiredRetention: 0.9),
-       _requestExecutor = requestExecutor ?? _executeRequest;
+  }) : _requestExecutor = requestExecutor ?? _executeRequest;
 
   static const requestTimeout = Duration(seconds: 10);
   static const _maxBatchOperations = 500;
+
+  /// Never the SDK cache: it may lack other devices' rows, and lastPulledAt
+  /// would then move past them for good.
+  static const _fromServer = GetOptions(source: Source.server);
 
   final AppDatabase database;
   final FirebaseFirestore firestore;
   final FirebaseAuth auth;
   final ConnectivityService connectivity;
   final Clock clock;
-  final SrsScheduler _scheduler;
   final FirestoreRequestExecutor _requestExecutor;
   final StreamController<SyncStatus> _statuses =
       StreamController<SyncStatus>.broadcast();
@@ -86,7 +87,9 @@ class SyncService {
         settings.length;
   }
 
-  /// Pushes local changes, then pulls remote changes. Errors are represented
+  /// Pulls remote changes, then pushes local ones. Pulling first lets
+  /// last-write-wins settle conflicts locally, so a push never needs to read
+  /// whole collections to find newer remote rows. Errors are represented
   /// through [watchStatus] and never escape to the caller.
   Future<void> syncNow() {
     final running = _running;
@@ -116,11 +119,10 @@ class SyncService {
         _setStatus(SyncStatus.offline);
         return;
       }
-      await _push(uid);
-      _ensureSameUser(uid);
       await _pull(uid);
-      // Pull can create a dirty replayed Card state, or a user can edit a row
-      // while the first push is in flight. Give those newer local snapshots a
+      _ensureSameUser(uid);
+      await _push(uid);
+      // A row edited while the push was in flight is still dirty; give it a
       // chance to reach Firestore in the same trigger.
       if (await pendingCount() > 0) {
         _ensureSameUser(uid);
@@ -231,26 +233,10 @@ class SyncService {
       );
     }
 
-    final remoteVersions = writes.isEmpty
-        ? const <String, DateTime>{}
-        : await _readRemoteVersions(uid, writes);
-    final acceptedWrites = writes.where((write) {
-      if (write.collection == 'reviewLogs') return true;
-      final localUpdatedAt = write.updatedAt;
-      if (localUpdatedAt == null) return false;
-      final remoteUpdatedAt = remoteVersions['${write.collection}/${write.id}'];
-      return remoteUpdatedAt == null ||
-          !remoteUpdatedAt.isAfter(localUpdatedAt);
-    }).toList();
-
-    for (
-      var start = 0;
-      start < acceptedWrites.length;
-      start += _maxBatchOperations
-    ) {
+    for (var start = 0; start < writes.length; start += _maxBatchOperations) {
       _ensureSameUser(uid);
-      final end = (start + _maxBatchOperations).clamp(0, acceptedWrites.length);
-      final chunk = acceptedWrites.sublist(start, end);
+      final end = (start + _maxBatchOperations).clamp(0, writes.length);
+      final chunk = writes.sublist(start, end);
       final batch = firestore.batch();
       for (final write in chunk) {
         final reference = write.collection == 'meta'
@@ -265,38 +251,6 @@ class SyncService {
       _ensureSameUser(uid);
       await _clearCommittedFlags(chunk);
     }
-  }
-
-  /// Captures server update versions once per touched collection, so a dirty
-  /// but older local row cannot overwrite a newer remote edit before pull.
-  Future<Map<String, DateTime>> _readRemoteVersions(
-    String uid,
-    List<_PendingWrite> writes,
-  ) async {
-    final versions = <String, DateTime>{};
-    final collections = writes.map((write) => write.collection).toSet();
-    for (final collection in collections) {
-      if (collection == 'meta') {
-        final snapshot = await _requestExecutor(
-          () => firestore.doc('users/$uid/meta/settings').get(),
-          requestTimeout,
-        );
-        final updatedAt = _date(snapshot.data()?['updatedAt']);
-        if (updatedAt != null) versions['meta/settings'] = updatedAt;
-        continue;
-      }
-      final snapshot = await _requestExecutor(
-        () => firestore.collection('users/$uid/$collection').get(),
-        requestTimeout,
-      );
-      for (final document in snapshot.docs) {
-        final updatedAt = _date(document.data()['updatedAt']);
-        if (updatedAt != null) {
-          versions['$collection/${document.id}'] = updatedAt;
-        }
-      }
-    }
-    return versions;
   }
 
   Future<void> _clearCommittedFlags(List<_PendingWrite> writes) async {
@@ -355,7 +309,7 @@ class SyncService {
     final cards = await _getCollection(uid, 'cards', lowerBound);
     final logs = await _getCollection(uid, 'reviewLogs', lowerBound);
     final settings = await _requestExecutor(
-      () => firestore.doc('users/$uid/meta/settings').get(),
+      () => firestore.doc('users/$uid/meta/settings').get(_fromServer),
       requestTimeout,
     );
     _ensureSameUser(uid);
@@ -382,24 +336,32 @@ class SyncService {
         _ensureSameUser(uid);
         await _pullDeck(document.id, document.data());
       }
+      final changedCardIds = <String>{};
       for (final document in cards.docs) {
         _ensureSameUser(uid);
-        await _pullCard(document.id, document.data());
+        // The remote row may predate a review logged on this device.
+        if (await _pullCard(document.id, document.data())) {
+          changedCardIds.add(document.id);
+        }
       }
-      final changedCardIds = <String>{};
       for (final document in logs.docs) {
         _ensureSameUser(uid);
         final cardId = await _pullLog(document.id, document.data());
         if (cardId != null) changedCardIds.add(cardId);
       }
-      for (final cardId in changedCardIds) {
-        _ensureSameUser(uid);
-        await _replayCard(cardId);
-      }
+      // Settings before replay: due dates depend on the retention.
       final data = settings.data();
       if (settings.exists && data != null) {
         _ensureSameUser(uid);
         await _pullSettings(data);
+      }
+      final current = await database.select(database.settings).getSingle();
+      final scheduler = SrsScheduler(
+        desiredRetention: current.desiredRetention,
+      );
+      for (final cardId in changedCardIds) {
+        _ensureSameUser(uid);
+        await _replayCard(cardId, scheduler);
       }
       if (latestServerUpdate != null) {
         await (database.update(database.syncState)
@@ -423,7 +385,7 @@ class SyncService {
         isGreaterThanOrEqualTo: Timestamp.fromDate(lowerBound),
       );
     }
-    return _requestExecutor(() => query.get(), requestTimeout);
+    return _requestExecutor(() => query.get(_fromServer), requestTimeout);
   }
 
   Future<void> _pullDeck(String id, Map<String, dynamic> data) async {
@@ -465,13 +427,14 @@ class SyncService {
     }
   }
 
-  Future<void> _pullCard(String id, Map<String, dynamic> data) async {
+  /// Returns whether the remote row was written.
+  Future<bool> _pullCard(String id, Map<String, dynamic> data) async {
     final remoteUpdated = _date(data['updatedAt']);
-    if (remoteUpdated == null) return;
+    if (remoteUpdated == null) return false;
     final local = await (database.select(
       database.cards,
     )..where((row) => row.id.equals(id))).getSingleOrNull();
-    if (local != null && local.updatedAt.isAfter(remoteUpdated)) return;
+    if (local != null && local.updatedAt.isAfter(remoteUpdated)) return false;
     final createdAt = _date(data['createdAt']) ?? remoteUpdated;
     await database
         .into(database.cards)
@@ -497,6 +460,7 @@ class SyncService {
             dirty: const Value(false),
           ),
         );
+    return true;
   }
 
   Future<String?> _pullLog(String id, Map<String, dynamic> data) async {
@@ -524,7 +488,10 @@ class SyncService {
     return _string(data['cardId']);
   }
 
-  Future<void> _replayCard(String cardId) async {
+  /// Brings the card's schedule in line with all its local logs. A card whose
+  /// memory state already matches is left alone: replaying it would move its due
+  /// date whenever the retention was changed after the last review.
+  Future<void> _replayCard(String cardId, SrsScheduler scheduler) async {
     final card = await (database.select(
       database.cards,
     )..where((row) => row.id.equals(cardId))).getSingleOrNull();
@@ -532,18 +499,19 @@ class SyncService {
     final logs = await (database.select(
       database.reviewLogs,
     )..where((row) => row.cardId.equals(cardId))).get();
-    final entries = [
+    if (logs.isEmpty) return;
+    final srs = replayLogs(scheduler, card.createdAt.toUtc(), [
       for (final log in logs)
         (rating: log.rating, reviewedAt: log.reviewedAt.toUtc()),
-    ];
-    if (entries.isEmpty) return;
-    final srs = replayLogs(_scheduler, card.createdAt.toUtc(), entries);
-    final latestReview = entries
-        .map((entry) => entry.reviewedAt)
-        .reduce((a, b) => a.isAfter(b) ? a : b);
-    final updatedAt = card.updatedAt.isAfter(latestReview)
-        ? card.updatedAt
-        : latestReview;
+    ]);
+    final lastReview = srs.lastReview!.toUtc();
+    if (card.srsState == srs.state &&
+        card.srsStep == srs.step &&
+        card.stability == srs.stability &&
+        card.difficulty == srs.difficulty &&
+        (card.lastReview?.isAtSameMomentAs(lastReview) ?? false)) {
+      return;
+    }
     await (database.update(
       database.cards,
     )..where((row) => row.id.equals(cardId))).write(
@@ -553,8 +521,10 @@ class SyncService {
         stability: Value(srs.stability),
         difficulty: Value(srs.difficulty),
         due: Value(srs.due.toUtc()),
-        lastReview: Value(srs.lastReview?.toUtc()),
-        updatedAt: Value(updatedAt.toUtc()),
+        lastReview: Value(lastReview),
+        updatedAt: Value(
+          card.updatedAt.isAfter(lastReview) ? card.updatedAt : lastReview,
+        ),
         dirty: const Value(true),
       ),
     );

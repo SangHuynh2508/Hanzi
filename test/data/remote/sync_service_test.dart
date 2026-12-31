@@ -306,7 +306,6 @@ service cloud.firestore {
           connectivity: connectivity,
           internetProbe: () async => true,
         ),
-        scheduler: scheduler,
       );
 
       await replaying.syncNow();

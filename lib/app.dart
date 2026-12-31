@@ -193,7 +193,6 @@ class _HanziAppState extends State<HanziApp> with WidgetsBindingObserver {
                           firestore: FirebaseFirestore.instance,
                           auth: _authRepository.firebaseAuth,
                           connectivity: c.read<ConnectivityService>(),
-                          scheduler: c.read<SrsScheduler>(),
                         ));
               final repository = service == null
                   ? null
