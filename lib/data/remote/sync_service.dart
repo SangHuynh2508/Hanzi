@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' hide Selectable;
 import 'package:drift/drift.dart' hide Query;
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -59,33 +59,25 @@ class SyncService {
     yield* _statuses.stream;
   }
 
-  Future<int> pendingCount() async {
-    final decks = await database
-        .customSelect(
-          'SELECT COUNT(*) AS n FROM decks WHERE dirty = 1',
-          readsFrom: {database.decks},
-        )
-        .getSingle();
-    final cards = await database
-        .customSelect(
-          'SELECT COUNT(*) AS n FROM cards WHERE dirty = 1',
-          readsFrom: {database.cards},
-        )
-        .getSingle();
-    final logs = await database
-        .customSelect(
-          'SELECT COUNT(*) AS n FROM review_logs WHERE dirty = 1',
-          readsFrom: {database.reviewLogs},
-        )
-        .getSingle();
-    final settings = await (database.select(
-      database.settings,
-    )..where((row) => row.dirty.equals(true))).get();
-    return decks.read<int>('n') +
-        cards.read<int>('n') +
-        logs.read<int>('n') +
-        settings.length;
-  }
+  Future<int> pendingCount() => _pendingCount().getSingle();
+
+  /// Emits again whenever a synced table changes, not only after a sync run.
+  Stream<int> watchPendingCount() => _pendingCount().watchSingle().distinct();
+
+  Selectable<int> _pendingCount() => database
+      .customSelect(
+        'SELECT (SELECT COUNT(*) FROM decks WHERE dirty = 1)'
+        ' + (SELECT COUNT(*) FROM cards WHERE dirty = 1)'
+        ' + (SELECT COUNT(*) FROM review_logs WHERE dirty = 1)'
+        ' + (SELECT COUNT(*) FROM settings WHERE dirty = 1) AS n',
+        readsFrom: {
+          database.decks,
+          database.cards,
+          database.reviewLogs,
+          database.settings,
+        },
+      )
+      .map((row) => row.read<int>('n'));
 
   /// Pulls remote changes, then pushes local ones. Pulling first lets
   /// last-write-wins settle conflicts locally, so a push never needs to read

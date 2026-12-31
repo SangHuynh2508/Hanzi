@@ -17,8 +17,9 @@ class SyncCubit extends Cubit<SyncState> {
     final syncRepository = repository;
     if (syncRepository != null) {
       _statusSubscription = syncRepository.watchStatus().listen(_onStatus);
-    } else {
-      _statusSubscription = const Stream<SyncStatus>.empty().listen((_) {});
+      _pendingSubscription = syncRepository.watchPendingCount().listen((count) {
+        if (!isClosed) emit(state.copyWith(pendingCount: count));
+      });
     }
     _authSubscription = authRepository.watchUid().listen(
       (uid) => unawaited(_onUid(uid)),
@@ -41,7 +42,8 @@ class SyncCubit extends Cubit<SyncState> {
   final SyncRepository? repository;
   final AuthRepository authRepository;
   final ConnectivityService connectivity;
-  late final StreamSubscription<SyncStatus> _statusSubscription;
+  StreamSubscription<SyncStatus>? _statusSubscription;
+  StreamSubscription<int>? _pendingSubscription;
   late final StreamSubscription<String?> _authSubscription;
   late final StreamSubscription<bool> _connectivitySubscription;
 
@@ -53,12 +55,6 @@ class SyncCubit extends Cubit<SyncState> {
   void _onStatus(SyncStatus status) {
     if (isClosed) return;
     emit(state.copyWith(status: status, clearError: true));
-    unawaited(_refreshPending());
-  }
-
-  Future<void> _refreshPending() async {
-    final count = await repository?.pendingCount() ?? 0;
-    if (!isClosed) emit(state.copyWith(pendingCount: count));
   }
 
   Future<void> _onUid(String? uid) async {
@@ -79,7 +75,7 @@ class SyncCubit extends Cubit<SyncState> {
   /// Used by WidgetsBindingObserver when the app returns to the foreground.
   Future<void> onResume() => syncNow();
 
-  /// Triggered when a review session reaches its summary screen.
+  /// Triggered when a review session ends: at its summary or left midway.
   Future<void> onReviewCompleted() => syncNow();
 
   Future<void> syncNow() async {
@@ -100,7 +96,6 @@ class SyncCubit extends Cubit<SyncState> {
   Future<void> _runSync() async {
     try {
       await repository!.syncNow();
-      await _refreshPending();
     } on Object catch (error) {
       if (!isClosed) {
         emit(
@@ -174,7 +169,8 @@ class SyncCubit extends Cubit<SyncState> {
 
   @override
   Future<void> close() async {
-    await _statusSubscription.cancel();
+    await _statusSubscription?.cancel();
+    await _pendingSubscription?.cancel();
     await _authSubscription.cancel();
     await _connectivitySubscription.cancel();
     await super.close();

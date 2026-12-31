@@ -12,5 +12,6 @@ class SyncRepository {
   Future<void> syncNow() => service.syncNow();
   Future<void> waitUntilIdle() => service.waitUntilIdle();
   Future<int> pendingCount() => service.pendingCount();
+  Stream<int> watchPendingCount() => service.watchPendingCount();
   Future<void> clearLocalUserData() => database.clearUserData();
 }

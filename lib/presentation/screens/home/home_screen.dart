@@ -86,7 +86,7 @@ class _HomeViewState extends State<_HomeView> {
               icon: Badge(
                 isLabelVisible: sync.pendingCount > 0,
                 label: Text('${sync.pendingCount}'),
-                child: Icon(_syncIcon(sync.status)),
+                child: Icon(_syncIcon(sync)),
               ),
             ),
           ),
@@ -166,10 +166,11 @@ class _HomeViewState extends State<_HomeView> {
   }
 }
 
-IconData _syncIcon(SyncStatus status) => switch (status) {
+IconData _syncIcon(SyncState sync) => switch (sync.status) {
   SyncStatus.idle => Icons.cloud_outlined,
   SyncStatus.syncing => Icons.sync,
-  SyncStatus.ok => Icons.cloud_done_outlined,
+  SyncStatus.ok =>
+    sync.isSynced ? Icons.cloud_done_outlined : Icons.cloud_outlined,
   SyncStatus.offline => Icons.cloud_off_outlined,
   SyncStatus.error => Icons.cloud_off_outlined,
 };

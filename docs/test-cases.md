@@ -63,6 +63,7 @@ Máy thử: MuMu là máy ảo Android 15 trên máy leader. Điện thoại th�
 |---|---|---|---|---|
 | M1 | Tắt mạng, ôn một thẻ | Ôn bình thường; Trang chủ báo chưa đồng bộ | Chưa chạy | |
 | M2 | Bật mạng lại | Tự đồng bộ, trạng thái đổi | Chưa chạy | |
+| M4 | Tắt mạng, ôn một thẻ rồi thoát giữa phiên | Trang chủ hiện số mục đang chờ, không hiện "Đã đồng bộ" | Chưa chạy | |
 | M3 | Đăng xuất khi còn dữ liệu chưa đẩy lên và đang mất mạng | Có cảnh báo mất dữ liệu; Huỷ thì còn nguyên | Chưa chạy | |
 
 # Đồng bộ: test tự động và việc còn chờ

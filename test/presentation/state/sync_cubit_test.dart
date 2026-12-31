@@ -26,6 +26,7 @@ void main() {
   late StreamController<String?> uids;
   late StreamController<List<ConnectivityResult>> connections;
   late StreamController<SyncStatus> statuses;
+  late StreamController<int> pending;
   late SyncCubit cubit;
 
   setUp(() async {
@@ -37,12 +38,15 @@ void main() {
     uids = StreamController<String?>.broadcast();
     connections = StreamController<List<ConnectivityResult>>.broadcast();
     statuses = StreamController<SyncStatus>.broadcast();
+    pending = StreamController<int>.broadcast();
     when(() => auth.watchUid()).thenAnswer((_) => uids.stream);
     when(() => connectivity.checkConnectivity())
         .thenAnswer((_) async => [ConnectivityResult.none]);
     when(() => connectivity.onConnectivityChanged)
         .thenAnswer((_) => connections.stream);
     when(() => repository.watchStatus()).thenAnswer((_) => statuses.stream);
+    when(() => repository.watchPendingCount())
+        .thenAnswer((_) => pending.stream);
     when(() => repository.syncNow()).thenAnswer((_) async {});
     when(() => repository.waitUntilIdle()).thenAnswer((_) async {});
     when(() => repository.pendingCount()).thenAnswer((_) async => 0);
@@ -62,6 +66,7 @@ void main() {
   tearDown(() async {
     await cubit.close();
     await statuses.close();
+    await pending.close();
     await uids.close();
     await connections.close();
     await db.close();
@@ -99,6 +104,22 @@ void main() {
 
     expect(cubit.state.status, SyncStatus.offline);
     expect(cubit.state.statusLabel, 'Không có kết nối mạng');
+  });
+
+  test('a change after a finished sync is shown as not synced', () async {
+    await signIn();
+    statuses.add(SyncStatus.ok);
+    pending.add(0);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.statusLabel, 'Đã đồng bộ');
+
+    // One answered card, session left before the summary: no sync ran.
+    pending.add(2);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.pendingCount, 2);
+    expect(cubit.state.isSynced, isFalse);
+    expect(cubit.state.statusLabel, 'Chưa đồng bộ');
   });
 
   test(
