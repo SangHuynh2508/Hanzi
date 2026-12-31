@@ -33,7 +33,7 @@
 | L12 Mô phỏng dồn bài | Xong | PR 12 |
 | L13 Xếp thẻ khi dồn bài, replay | Xong | PR 13 |
 | L14 Trạng thái lỗi, nền tối, README | Xong (D3–D6 xong thì bổ sung README) | nhánh `feature/app-l14-polish` |
-| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C3 xong (leader làm thay); C1, C2, C4–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
+| D1–D7 (Ly), C1–C7 (Nhi) | D1–D3 Xong; D2 rebuild khi có CSV C2; D4: code và test tự động xong, còn thử trên Android 13+ thật; D5: code/test tự động xong, Rules Playground chưa chạy; D6: code/test tự động xong, còn thử hai thiết bị; D7 đang làm dở: đã build APK, chưa đo trên thiết bị; C3, C4 xong (leader làm thay); C1, C2, C5–C7 chưa làm. D3/D4: kiểm thử điện thoại thật còn chờ. | D1: `be1800b`, `6577e58`, `28d8e0d`; D2: `f08d1b8`; D3: nhánh `feature/auth-login`; D4: nhánh `feature/data-notifications`; D5: `2d56ca4`; D6: `ff2224a`; D7: nhánh `feature/app-release-d7` |
 
 Code ở trên nằm ở nhánh `feature/app-week1`, vào `develop` sau khi PR của leader được merge. Người làm xong task thì sửa dòng tương ứng trong bảng này trong cùng PR.
 
@@ -112,6 +112,10 @@ Phần dưới của kế hoạch giữ nguyên bản gốc; chỗ nào khác v�
 **SM-2 (C3)**
 - `SM2State` là dataclass bất biến; `t` và `interval` tính bằng ngày. Đổi rating sang q bằng `QUALITY` trong `research/srs/sm2.py`.
 - Quên thì EF cũng giảm (theo mã nguồn của tác giả và srs-benchmark, khác bài viết gốc). srs-benchmark đổi Again → 2, còn kế hoạch của nhóm là Again → 1, nên số ở C5 sẽ lệch một chút.
+
+**HLR (C4)**
+- `fit(rows)`: mỗi dòng là `(số lần nhớ trước đó, số lần quên trước đó, số ngày đã qua, nhớ hay không)`. Số ngày phải > 0, nên C5 bỏ lần ôn thứ 2 trở đi trong cùng ngày trước khi gọi.
+- `half_life(right, wrong)` nhận cả mảng numpy; C5 dùng hàm này cho nhanh thay vì gọi `p_recall` từng dòng.
 
 **Xếp thẻ khi dồn bài, replay (L13)**
 - App dùng `QueueStrategy.lowestR` khi số thẻ đến hạn > `kDailyLimit` (200), còn lại là `byDue`; `ReviewQueueBuilder.build` tự xét điều kiện này. Leader chốt trước C6 vì ba cách gần như hoà. C6 kết luận khác thì đổi một chỗ trong `ReviewRepository.todayQueue`.
@@ -765,7 +769,7 @@ docs/algorithms.md  docs/test-cases.md
 
 **Test cases:** θ = 0 → h = 1 ngày → Δ = 1 ngày cho p = 0.5; dữ liệu giả lập sinh từ θ đã biết → `fit` khôi phục θ sai số < 0.1.
 
-- [ ] Test → đỏ → cài → xanh → commit `feat(research): half-life regression baseline`.
+- [x] Test → đỏ → cài → xanh → commit `feat(research): half-life regression baseline`.
 
 ### Task C5: Đánh giá trên anki-revlogs (tuần 6)
 
